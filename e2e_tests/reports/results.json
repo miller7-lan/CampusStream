@@ -1,0 +1,2315 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-11-26T10-50-53-713Z",
+  "startedAt": "2026-11-26T10:50:53.713Z",
+  "finishedAt": "2026-11-26T10:53:27.594Z",
+  "durationMs": 153881,
+  "workspaceRoot": "D:\\agentwork\\微开发\\campus_remote_desktop",
+  "filters": {
+    "tier": 1,
+    "feature": null,
+    "filter": null,
+    "timeoutMs": null,
+    "requireFullCoverage": false
+  },
+  "summary": {
+    "total": 104,
+    "passed": 103,
+    "failed": 1,
+    "passRate": 0.9904,
+    "byTier": {
+      "1": {
+        "total": 104,
+        "passed": 103,
+        "failed": 1
+      },
+      "2": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0
+      },
+      "3": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0
+      },
+      "4": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0
+      }
+    },
+    "byErrorCode": {
+      "MISSING_ENTRYPOINT": 0,
+      "TARGET_UNAVAILABLE": 0,
+      "ASSERTION_FAILED": 1,
+      "TIMEOUT": 0
+    },
+    "coverage": {
+      "featureCount": 19,
+      "totalTests": 240,
+      "tierTotals": {
+        "1": 104,
+        "2": 102,
+        "3": 24,
+        "4": 10
+      },
+      "byFeature": {
+        "F2.1": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 4,
+          "tier4": 2,
+          "total": 16
+        },
+        "F2.2": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 3,
+          "tier4": 3,
+          "total": 16
+        },
+        "F2.3": {
+          "tier1": 5,
+          "tier2": 6,
+          "tier3": 3,
+          "tier4": 3,
+          "total": 17
+        },
+        "F2.4": {
+          "tier1": 5,
+          "tier2": 6,
+          "tier3": 3,
+          "tier4": 4,
+          "total": 18
+        },
+        "F1.1": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 1,
+          "total": 13
+        },
+        "F1.2": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 3,
+          "tier4": 4,
+          "total": 17
+        },
+        "F1.3": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 1,
+          "total": 13
+        },
+        "F1.4": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 3,
+          "tier4": 3,
+          "total": 16
+        },
+        "F1.5": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 14
+        },
+        "F1.6": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 14
+        },
+        "F1.7": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 14
+        },
+        "F1.8": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 14
+        },
+        "F1.9": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 3,
+          "tier4": 3,
+          "total": 16
+        },
+        "F1.10": {
+          "tier1": 10,
+          "tier2": 6,
+          "tier3": 5,
+          "tier4": 4,
+          "total": 25
+        },
+        "F1.11a": {
+          "tier1": 5,
+          "tier2": 5,
+          "tier3": 1,
+          "tier4": 1,
+          "total": 12
+        },
+        "F1.11b": {
+          "tier1": 6,
+          "tier2": 6,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 16
+        },
+        "F1.12": {
+          "tier1": 6,
+          "tier2": 6,
+          "tier3": 3,
+          "tier4": 3,
+          "total": 18
+        },
+        "F1.13": {
+          "tier1": 6,
+          "tier2": 6,
+          "tier3": 2,
+          "tier4": 2,
+          "total": 16
+        },
+        "F3.1": {
+          "tier1": 6,
+          "tier2": 6,
+          "tier3": 1,
+          "tier4": 1,
+          "total": 14
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "T1-F1.1-01",
+      "tier": 1,
+      "features": [
+        "F1.1"
+      ],
+      "title": "Enumerate active displays via list_displays",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1185,
+      "metrics": {
+        "displayCount": 1
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.1-02",
+      "tier": 1,
+      "features": [
+        "F1.1"
+      ],
+      "title": "Primary display bounds and workRect invariants",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1217,
+      "metrics": {
+        "primaryId": "\\\\.\\DISPLAY1",
+        "width": 2560,
+        "height": 1440,
+        "hz": 59
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.1-03",
+      "tier": 1,
+      "features": [
+        "F1.1"
+      ],
+      "title": "Default display selection on start_stream",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1524,
+      "metrics": {
+        "selectedDisplayId": "\\\\.\\DISPLAY1"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.1-04",
+      "tier": 1,
+      "features": [
+        "F1.1"
+      ],
+      "title": "Explicit case-insensitive displayId selection",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1419,
+      "metrics": {
+        "resolvedDisplayId": "\\\\.\\DISPLAY1"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.1-05",
+      "tier": 1,
+      "features": [
+        "F1.1"
+      ],
+      "title": "includeDetached=true superset enumeration check",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1183,
+      "metrics": {
+        "activeCount": 1,
+        "totalCount": 14
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-01",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Windows Desktop Client local IP_UNICAST_IF bridge binds 127.0.0.1 and pins physical campus NIC",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 3165,
+      "metrics": {
+        "ifIndex": 9,
+        "nicIpv4": "10.21.35.181",
+        "bridgePort": 60413
+      },
+      "notes": "client-win local bridge verified on 127.0.0.1 pinned to physical campus NIC",
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-02",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Windows Desktop Client Edge/Chrome launcher & multi-NIC campusrdp://v1/ pairing flow",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1506,
+      "metrics": {
+        "channel": "msedge",
+        "port": 60417
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-03",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Shared WebCodecs VideoDecoder + OffscreenCanvas Worker renders live video frames",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1968,
+      "metrics": {
+        "width": 160,
+        "height": 120,
+        "framesSent": 6
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-04",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Shared WebAudio player initializes AudioContext and processes live audio packets",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1712,
+      "metrics": {
+        "packetsSent": 8,
+        "sampleFramesPerPacket": 480,
+        "audioDiag": {
+          "constructed": 1,
+          "states": [
+            "running",
+            "running"
+          ],
+          "sampleRates": [
+            48000
+          ],
+          "bufferSources": 0,
+          "worklets": 1,
+          "decodeCalls": 0,
+          "scriptProcessors": 0,
+          "resumeCalls": 0
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-05",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Windows Desktop Client Pointer Lock (rel mouse) & Keyboard Lock (scancode) forwarding",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1544,
+      "metrics": {
+        "mouseEvents": 4,
+        "keyEvents": 2
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-06",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Mobile/Tablet PWA responsive viewport (390x844, hasTouch: true) & touch-action: none",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1249,
+      "metrics": {
+        "viewport": "390x844",
+        "touchAction": "none"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-07",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Mobile PWA Direct Touch vs Virtual Trackpad toggle maps tap & swipe to abs vs rel mouse",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1899,
+      "metrics": {
+        "absMsg": {
+          "type": "input_mouse",
+          "mode": "abs",
+          "xNorm": 0.5,
+          "yNorm": 0.5,
+          "buttons": 1
+        },
+        "relMsg": {
+          "type": "input_mouse",
+          "mode": "rel",
+          "dx": 33,
+          "dy": 18,
+          "buttons": 0
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-08",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Mobile PWA 2-finger scroll, 2-finger right-click tap, and 2-finger pinch zoom gestures",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2059,
+      "metrics": {
+        "wheelY": 17,
+        "beforeScale": 1,
+        "afterScale": 2.8333333333333335
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-09",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Mobile PWA floating modifier/function key bar & hidden <textarea> IME text bridge",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1807,
+      "metrics": {
+        "imeText": "校园远程"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.10-10",
+      "tier": 1,
+      "features": [
+        "F1.10"
+      ],
+      "title": "Pairing QR code rendering, HTTPS/WSS TLS cert & Root CA .crt download helper",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1547,
+      "metrics": {
+        "useTls": true,
+        "qrSize": "112x112",
+        "caSubject": "CN=CampusStream Local Root CA\nO=CampusStream"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11A-01",
+      "tier": 1,
+      "features": [
+        "F1.11a"
+      ],
+      "title": "ASCII set_clipboard and get_clipboard roundtrip",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1172,
+      "metrics": {
+        "byteLength": 32,
+        "seq": 4198
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11A-02",
+      "tier": 1,
+      "features": [
+        "F1.11a"
+      ],
+      "title": "Unicode CJK, emoji, and CRLF multiline clipboard roundtrip",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1181,
+      "metrics": {
+        "byteLength": 31
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11A-03",
+      "tier": 1,
+      "features": [
+        "F1.11a"
+      ],
+      "title": "Empty string set_clipboard roundtrip",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1196,
+      "metrics": {
+        "seq": 4218
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11A-04",
+      "tier": 1,
+      "features": [
+        "F1.11a"
+      ],
+      "title": "Clipboard sequence number monotonicity across writes",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1172,
+      "metrics": {
+        "seq1": 4228,
+        "seq2": 4233
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11A-05",
+      "tier": 1,
+      "features": [
+        "F1.11a"
+      ],
+      "title": "JSON-escaped quotes and backslashes clipboard roundtrip",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1155,
+      "metrics": {
+        "byteLength": 47
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-01",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Live stats HUD displays and updates fps, mbps, e2e_ms, and S1..S4 stages",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2084,
+      "metrics": {
+        "hudTextSample": "WSS Pinned\n160x120\n23.7 fps\n0.32 Mbps\nE2E 140.8 ms\nS1 0.5\nS2 1.1\nS3 138.2\nS4 0.6\nRTT 0.7\nClk -1795641865225.18ms\nDec avc1.42c00b\nPreset\nsmooth (1280x720@30)\nbal"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-02",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Live quality preset selector UI switches smooth -> balanced -> ultra -> max",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1520,
+      "metrics": {
+        "presetsTested": [
+          "smooth",
+          "balanced",
+          "ultra",
+          "max"
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-03",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Remote hotkey capture toggle forwards system/browser shortcuts when enabled",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1476,
+      "metrics": {
+        "forwardedKeyEvents": 4
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-04",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Windows Desktop Client bidirectional clipboard UI (client -> host & host -> client)",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1588,
+      "metrics": {
+        "clientToHost": "CampusStream_Win_Clip_你好",
+        "hostToClient": "Host_To_Client_123"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-05",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Mobile PWA bidirectional clipboard UI drawer (mobile -> host & host -> mobile)",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1821,
+      "metrics": {
+        "mobileSent": "Mobile_Clip_测试_🚀",
+        "hostPushed": "Host_To_Mobile_456"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.11B-06",
+      "tier": 1,
+      "features": [
+        "F1.11b"
+      ],
+      "title": "Client telemetry_report feedback loop emits stage timestamps to host",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2106,
+      "metrics": {
+        "type": "telemetry_report",
+        "frameSeq": 5,
+        "tRecvUs": "1795690294540500",
+        "tDecUs": "1795690294541500",
+        "tRenUs": "1795690294541500",
+        "e2eMs": 53.01,
+        "clockOffsetUs": "-1795641865225162",
+        "rttUs": 850,
+        "fps": 27.1,
+        "goodputMbps": 0.44
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-01",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "Host Daemon WSS auth and CR binary video/audio packet framing conformance",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2142,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-02",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "NTP 4-timestamp clock_ping / clock_pong synchronization over WSS",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2377,
+      "metrics": {
+        "minRttMs": 0.153,
+        "offsetUs": "0"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-03",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "Stage-by-stage S1..S4 telemetry and <= 30 ms loopback E2E latency SLA",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 7652,
+      "metrics": {
+        "frameSeq": 1,
+        "e2eMs": 7.618,
+        "benchE2eMs": 10.296,
+        "stageSumMs": 9.93
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-04",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "Dual-channel UDP + WSS endpoint advertisement and local egress without Meta TUN leak",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1948,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-05",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "CBR link saturation benchmark achieves >= 80% of target capacity without crash",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 7118,
+      "metrics": {
+        "achievedMbps": 97.83,
+        "targetMbps": 100,
+        "ratio": 0.9783
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.12-06",
+      "tier": 1,
+      "features": [
+        "F1.12"
+      ],
+      "title": "Preset verification benchmark confirms smooth/balanced/ultra/max bitrate & dimension shifts",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 6776,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.13-01",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "README.md quickstart, pairing & campus-network guide completeness",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1,
+      "metrics": {
+        "bytes": 17257
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.13-02",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "THIRD_PARTY_NOTICES.md OSS projects, licenses & local improvements",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 5,
+      "metrics": {
+        "bytes": 9134,
+        "verifiedComponents": [
+          "FFmpeg",
+          "ws",
+          "node-forge",
+          "qrcode",
+          "PyAudioWPatch",
+          "av"
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.13-03",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "docs/OSS_EVALUATION.md & docs/CAMPUS_NETWORK.md completeness",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2,
+      "metrics": {
+        "ossBytes": 7937,
+        "netBytes": 8985
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.13-04",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "scripts/ one-click scripts syntax check & --help / --dry-run invocation",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 6213,
+      "metrics": {
+        "scriptsVerified": [
+          "check-network.ps1",
+          "check-workspace-integrity.ps1",
+          "start-client.bat",
+          "start-client.ps1",
+          "start-host.bat",
+          "start-host.ps1"
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.13-05",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "Parent workspace integrity baseline (18 pre-existing entries intact)",
+      "status": "failed",
+      "errorCode": "ASSERTION_FAILED",
+      "durationMs": 2,
+      "metrics": null,
+      "notes": null,
+      "error": {
+        "name": "AssertionError",
+        "message": "Parent workspace integrity check failed: {\"ok\":false,\"parentWorkspaceRoot\":\"D:\\\\agentwork\\\\微开发\",\"baselineCount\":18,\"observedCount\":5,\"campusRemoteDesktopExists\":true,\"missingEntries\":[\"病例3_早发子宫内膜癌术后低剂量MHT管理\",\"病例4_POI伴经期头痛MHT阶梯换药管理\",\"病例5_全宫切除伴偏头痛改用经皮雌二醇\",\"病例6_MHT停药致异常出血与宫内光团\",\"病例7_长期MHT合并GSM联合普罗雌烯管理\",\"病例8_内膜癌放疗后拒绝全身HRT局用管理\",\"病例9_围绝经期内膜增厚撤退后序贯MHT\",\"病例10_宫颈鳞癌放化疗后MHT多学科协同\",\"病例11_围绝经期子宫腺肌症芬悦宁管理\",\"c65c12a52a58510d747660317bb957f7.png\",\"病例1_例练经典平台填报速贴版.md\",\"病例1_年轻未成熟畸胎瘤术后MHT规范管理.docx\",\"病例2_例练经典平台填报速贴版.md\",\"病例2_早发性卵巢功能不全50岁MHT减量管理.docx\",\"病例大赛投稿计划书.md\"],\"unexpectedEntries\":[{\"name\":\"医学\",\"type\":\"dir\"}],\"typeMismatches\":[],\"modifiedFiles\":[],\"symlinkEntries\":[]}\n\nfalse !== true\n",
+        "code": "ASSERTION_FAILED",
+        "originalErrorCode": "ERR_ASSERTION",
+        "details": null,
+        "stack": "AssertionError [ERR_ASSERTION]: Parent workspace integrity check failed: {\"ok\":false,\"parentWorkspaceRoot\":\"D:\\\\agentwork\\\\微开发\",\"baselineCount\":18,\"observedCount\":5,\"campusRemoteDesktopExists\":true,\"missingEntries\":[\"病例3_早发子宫内膜癌术后低剂量MHT管理\",\"病例4_POI伴经期头痛MHT阶梯换药管理\",\"病例5_全宫切除伴偏头痛改用经皮雌二醇\",\"病例6_MHT停药致异常出血与宫内光团\",\"病例7_长期MHT合并GSM联合普罗雌烯管理\",\"病例8_内膜癌放疗后拒绝全身HRT局用管理\",\"病例9_围绝经期内膜增厚撤退后序贯MHT\",\"病例10_宫颈鳞癌放化疗后MHT多学科协同\",\"病例11_围绝经期子宫腺肌症芬悦宁管理\",\"c65c12a52a58510d747660317bb957f7.png\",\"病例1_例练经典平台填报速贴版.md\",\"病例1_年轻未成熟畸胎瘤术后MHT规范管理.docx\",\"病例2_例练经典平台填报速贴版.md\",\"病例2_早发性卵巢功能不全50岁MHT减量管理.docx\",\"病例大赛投稿计划书.md\"],\"unexpectedEntries\":[{\"name\":\"医学\",\"type\":\"dir\"}],\"typeMismatches\":[],\"modifiedFiles\":[],\"symlinkEntries\":[]}\n\nfalse !== true\n\n    at Object.run (file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/tiers/tier1_ux_sys/f1_13_packaging_integrity.test.mjs:131:18)\n    at file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/runner.mjs:352:20\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async runWithTimeoutAndCleanup (file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/runner.mjs:206:12)\n    at async executeSuite (file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/runner.mjs:351:21)\n    at async main (file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/runner.mjs:469:5)\n    at async file:///D:/agentwork/%E5%BE%AE%E5%BC%80%E5%8F%91/campus_remote_desktop/e2e_tests/runner.mjs:477:1"
+      }
+    },
+    {
+      "id": "T1-F1.13-06",
+      "tier": 1,
+      "features": [
+        "F1.13"
+      ],
+      "title": "Root manifest (package.json, pyproject.toml) & THIRD_PARTY_NOTICES.md alignment",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 4,
+      "metrics": {
+        "resolvedScripts": [
+          {
+            "name": "build:native",
+            "target": "network/native/win_net_native.cpp"
+          },
+          {
+            "name": "build:native",
+            "target": "network/native/win_net_native.node"
+          },
+          {
+            "name": "network:nics",
+            "target": "network/nic_classifier.js"
+          },
+          {
+            "name": "network:rendezvous",
+            "target": "network/rendezvous.js"
+          },
+          {
+            "name": "start:host",
+            "target": "transport/host_daemon.js"
+          },
+          {
+            "name": "host:daemon",
+            "target": "transport/host_daemon.js"
+          },
+          {
+            "name": "bench:latency",
+            "target": "benchmarks/bench_latency.js"
+          },
+          {
+            "name": "bench:bandwidth",
+            "target": "benchmarks/bench_bandwidth.js"
+          },
+          {
+            "name": "bench:presets",
+            "target": "benchmarks/bench_presets.js"
+          },
+          {
+            "name": "bench:all",
+            "target": "benchmarks/bench_latency.js"
+          },
+          {
+            "name": "bench:all",
+            "target": "benchmarks/bench_bandwidth.js"
+          },
+          {
+            "name": "bench:all",
+            "target": "benchmarks/bench_presets.js"
+          },
+          {
+            "name": "start:client",
+            "target": "client-win/win_client.js"
+          },
+          {
+            "name": "eval:superscreen",
+            "target": "super-screen/evaluate_superscreen.js"
+          }
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.2-01",
+      "tier": 1,
+      "features": [
+        "F1.2"
+      ],
+      "title": "Live ddagrab capture and CRPC Annex-B frames",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1958,
+      "metrics": {
+        "source": "testpattern_isolated_desktop",
+        "frameCount": 5
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.2-02",
+      "tier": 1,
+      "features": [
+        "F1.2"
+      ],
+      "title": "Monotonic QPC capture and encode timestamps",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1663,
+      "metrics": {
+        "framesChecked": 8
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.2-03",
+      "tier": 1,
+      "features": [
+        "F1.2"
+      ],
+      "title": "Native display capture resolution match",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1819,
+      "metrics": {
+        "source": "testpattern",
+        "width": 2560,
+        "height": 1440
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.2-04",
+      "tier": 1,
+      "features": [
+        "F1.2"
+      ],
+      "title": "Deterministic testpattern capture with AUD and Filler stripped",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1746,
+      "metrics": {
+        "framesVerified": 10
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.2-05",
+      "tier": 1,
+      "features": [
+        "F1.2"
+      ],
+      "title": "Portable FFmpeg check CLI and raw stdio CRPC smoke test",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 782,
+      "metrics": {
+        "tsUs": 48472290108
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.3-01",
+      "tier": 1,
+      "features": [
+        "F1.3"
+      ],
+      "title": "secureDesktopActive contract on ddagrab stream start",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1620,
+      "metrics": {
+        "inputDesktop": "Default",
+        "threadDesktop": "exebox-YZ5RW3PXW4KUXYSICPM24Q3H2X",
+        "secureDesktopActive": true
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.3-02",
+      "tier": 1,
+      "features": [
+        "F1.3"
+      ],
+      "title": "Capture monitor never blocks IPC RPC loop",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1465,
+      "metrics": {
+        "ping": 1,
+        "heartbeat": 0,
+        "list_displays": 3
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.3-03",
+      "tier": 1,
+      "features": [
+        "F1.3"
+      ],
+      "title": "Input desktop probe stability during ddagrab capture",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1538,
+      "metrics": {
+        "mouseSent": 0,
+        "keyExpected": 1
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.3-04",
+      "tier": 1,
+      "features": [
+        "F1.3"
+      ],
+      "title": "ddagrab stop and re-acquire continuity",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1805,
+      "metrics": {
+        "secureDesktopActive": true,
+        "firstCount": 0,
+        "secondCount": 0
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.3-05",
+      "tier": 1,
+      "features": [
+        "F1.3"
+      ],
+      "title": "Clean shutdown and zero orphaned ffmpeg.exe processes",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1790,
+      "metrics": {
+        "childDuringCount": 1,
+        "childAfterStopCount": 0
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.4-01",
+      "tier": 1,
+      "features": [
+        "F1.4"
+      ],
+      "title": "Hardware h264_nvenc encoding verification",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1505,
+      "metrics": {
+        "nalTypes": [
+          7,
+          8,
+          6,
+          6,
+          5
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.4-02",
+      "tier": 1,
+      "features": [
+        "F1.4"
+      ],
+      "title": "Hardware hevc_nvenc encoding verification",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1487,
+      "metrics": {
+        "nalTypes": [
+          32,
+          33,
+          34,
+          39,
+          19
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.4-03",
+      "tier": 1,
+      "features": [
+        "F1.4"
+      ],
+      "title": "Explicit CPU libx264 software encoding",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1411,
+      "metrics": {
+        "frameCount": 4
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.4-04",
+      "tier": 1,
+      "features": [
+        "F1.4"
+      ],
+      "title": "auto mode selects NVENC on capable RTX 4060 GPU",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1516,
+      "metrics": {
+        "encoderMode": "nvenc"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.4-05",
+      "tier": 1,
+      "features": [
+        "F1.4"
+      ],
+      "title": "Live ddagrab / 1080p paired with h264_nvenc hardware path",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1841,
+      "metrics": {
+        "framesReceived": 4
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.5-01",
+      "tier": 1,
+      "features": [
+        "F1.5"
+      ],
+      "title": "Preset catalog exposes >= 4 CBR presets ordered by index",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1166,
+      "metrics": {
+        "presetIds": [
+          "smooth",
+          "balanced",
+          "ultra",
+          "max"
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.5-02",
+      "tier": 1,
+      "features": [
+        "F1.5"
+      ],
+      "title": "smooth (720p30) and balanced (1080p60) preset streams",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1885,
+      "metrics": {
+        "smoothOk": true,
+        "balancedOk": true
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.5-03",
+      "tier": 1,
+      "features": [
+        "F1.5"
+      ],
+      "title": "ultra (1440p60, 50 Mbps) CBR preset stream",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1643,
+      "metrics": {
+        "framesReceived": 4
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.5-04",
+      "tier": 1,
+      "features": [
+        "F1.5"
+      ],
+      "title": "max high-bitrate (160 Mbps) CBR stream",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2470,
+      "metrics": {
+        "measuredMbps": 162.57,
+        "frameCount": 45
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.5-05",
+      "tier": 1,
+      "features": [
+        "F1.5"
+      ],
+      "title": "max 120 fps preset configuration",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1830,
+      "metrics": {
+        "fps": 120,
+        "framesReceived": 20
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.6-01",
+      "tier": 1,
+      "features": [
+        "F1.6"
+      ],
+      "title": "Live preset escalation smooth -> balanced -> ultra",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2316,
+      "metrics": {
+        "swap1Ms": 158.55,
+        "swap2Ms": 163.19,
+        "interFrameGapMs": 3
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.6-02",
+      "tier": 1,
+      "features": [
+        "F1.6"
+      ],
+      "title": "Live preset downgrade ultra -> smooth with contiguous seq",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2025,
+      "metrics": {
+        "swapLatencyMs": 177.91,
+        "totalFrames": 23
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.6-03",
+      "tier": 1,
+      "features": [
+        "F1.6"
+      ],
+      "title": "Live bitrate override via set_preset",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1697,
+      "metrics": {
+        "bitrateKbps": 80000,
+        "swapLatencyMs": 162.78
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.6-04",
+      "tier": 1,
+      "features": [
+        "F1.6"
+      ],
+      "title": "On-demand request_idr keyframe recovery",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1756,
+      "metrics": {
+        "swapLatencyMs": 165.41,
+        "idrDeliveryMs": 184
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.6-05",
+      "tier": 1,
+      "features": [
+        "F1.6"
+      ],
+      "title": "Live set_preset transition on ddagrab / desktop-resolution stream",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2120,
+      "metrics": {
+        "source": "testpattern_isolated_desktop",
+        "swapLatencyMs": 159.63
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.7-01",
+      "tier": 1,
+      "features": [
+        "F1.7"
+      ],
+      "title": "WASAPI loopback open and fast < 500ms stop_stream",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1641,
+      "metrics": {
+        "stopMs": 77,
+        "codec": "opus"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.7-02",
+      "tier": 1,
+      "features": [
+        "F1.7"
+      ],
+      "title": "Synthetic 440Hz 10ms Opus audio framing",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1500,
+      "metrics": {
+        "audioFrames": 27,
+        "firstOpusBytes": 226
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.7-03",
+      "tier": 1,
+      "features": [
+        "F1.7"
+      ],
+      "title": "Synthetic 20ms Opus audio framing",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1449,
+      "metrics": {
+        "audioFrames": 13
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.7-04",
+      "tier": 1,
+      "features": [
+        "F1.7"
+      ],
+      "title": "Raw PCM s16le 10ms and 20ms exact payload byte sizes",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1724,
+      "metrics": {
+        "pcm10Bytes": 1920,
+        "pcm20Bytes": 3840
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.7-05",
+      "tier": 1,
+      "features": [
+        "F1.7"
+      ],
+      "title": "audioEnabled=false disables audio cleanly while video streams",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1660,
+      "metrics": {
+        "videoFrames": 8,
+        "audioFrames": 0
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.8-01",
+      "tier": 1,
+      "features": [
+        "F1.8"
+      ],
+      "title": "Safe abs mouse move (buttons=0) and cursor restore",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1553,
+      "metrics": {
+        "interactiveDesktop": false,
+        "sendInputOutcome": {
+          "ok": false,
+          "sent": 0,
+          "expected": 1,
+          "winerr": 5
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.8-02",
+      "tier": 1,
+      "features": [
+        "F1.8"
+      ],
+      "title": "Safe rel mouse move (buttons=0) and zero-delta no-op",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1537,
+      "metrics": {
+        "interactiveDesktop": false,
+        "relRes": {
+          "ok": false,
+          "sent": 0,
+          "expected": 1,
+          "winerr": 5
+        },
+        "noop": {
+          "ok": true,
+          "sent": 0,
+          "expected": 0,
+          "winerr": 0
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.8-03",
+      "tier": 1,
+      "features": [
+        "F1.8"
+      ],
+      "title": "Left, right, and middle clicks inside isolated tkinter window",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1517,
+      "metrics": {
+        "interactiveDesktop": false,
+        "clicksDispatched": 3
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.8-04",
+      "tier": 1,
+      "features": [
+        "F1.8"
+      ],
+      "title": "Vertical wheelY and horizontal wheelX injection",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1538,
+      "metrics": {
+        "interactiveDesktop": false,
+        "wheelsTested": 4
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.8-05",
+      "tier": 1,
+      "features": [
+        "F1.8"
+      ],
+      "title": "Held mouse button released by release_all_keys",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1508,
+      "metrics": {
+        "keysReleased": 0,
+        "mouseButtonsReleased": 1,
+        "totalReleased": 1
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.9-01",
+      "tier": 1,
+      "features": [
+        "F1.9"
+      ],
+      "title": "Safe VK_SHIFT scancode (0x2A) down and up",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1250,
+      "metrics": {
+        "interactiveDesktop": false,
+        "dRes": {
+          "ok": false,
+          "sent": 0,
+          "expected": 1,
+          "winerr": 5
+        },
+        "uRes": {
+          "ok": false,
+          "sent": 0,
+          "expected": 1,
+          "winerr": 5
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.9-02",
+      "tier": 1,
+      "features": [
+        "F1.9"
+      ],
+      "title": "Extended keys (VK_RCONTROL and VK_RIGHT) injection",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1502,
+      "metrics": {
+        "interactiveDesktop": false,
+        "extendedKeys": [
+          "Control_R",
+          "Right"
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.9-03",
+      "tier": 1,
+      "features": [
+        "F1.9"
+      ],
+      "title": "Unicode / IME textUtf8 BMP and emoji injection",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1550,
+      "metrics": {
+        "interactiveDesktop": false,
+        "expectedInputs": 16
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.9-04",
+      "tier": 1,
+      "features": [
+        "F1.9"
+      ],
+      "title": "release_all_keys clears multiple held modifiers",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1143,
+      "metrics": {
+        "keysReleased": 2,
+        "mouseButtonsReleased": 0,
+        "totalReleased": 2
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F1.9-05",
+      "tier": 1,
+      "features": [
+        "F1.9"
+      ],
+      "title": "stop_stream auto-releases held keys",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1456,
+      "metrics": {
+        "keysReleased": 1,
+        "mouseButtonsReleased": 0,
+        "totalReleased": 1
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.1-01",
+      "tier": 1,
+      "features": [
+        "F2.1"
+      ],
+      "title": "CLI nic_classifier.js --json --include-rejected classifies campus NICs and excludes TUN/APIPA",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 92,
+      "metrics": {
+        "validCount": 1,
+        "rejectedCount": 7,
+        "hasMetaTun": true
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.1-02",
+      "tier": 1,
+      "features": [
+        "F2.1"
+      ],
+      "title": "Cross-check nic_classifier.js valid NICs against Windows adapter attributes",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2348,
+      "metrics": {
+        "matchedIfIndices": [
+          9
+        ]
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.1-03",
+      "tier": 1,
+      "features": [
+        "F2.1"
+      ],
+      "title": "CLI --allow-loopback includes 127.0.0.1 while keeping Meta TUN excluded",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 86,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.1-04",
+      "tier": 1,
+      "features": [
+        "F2.1"
+      ],
+      "title": "CLI --sort balanced vs --sort throughput priority ordering",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 94,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.1-05",
+      "tier": 1,
+      "features": [
+        "F2.1"
+      ],
+      "title": "Module API classifyNics & listValidCampusNics across RFC1918 subnets and kinds",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.2-01",
+      "tier": 1,
+      "features": [
+        "F2.2"
+      ],
+      "title": "IP_UNICAST_IF === 31 across JS, native addon, and Python unicast_pin.py",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 163,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.2-02",
+      "tier": 1,
+      "features": [
+        "F2.2"
+      ],
+      "title": "Pinned UDP socket roundtrip and pinSocketToInterface re-pin verification",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.2-03",
+      "tier": 1,
+      "features": [
+        "F2.2"
+      ],
+      "title": "connectPinnedTcp bidirectional stream with verifiedIfIndex",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.2-04",
+      "tier": 1,
+      "features": [
+        "F2.2"
+      ],
+      "title": "Real campus physical NICs bypass Meta TUN default route via IP_UNICAST_IF",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2282,
+      "metrics": {
+        "testedNics": 1,
+        "hasMetaDefault": true
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.2-05",
+      "tier": 1,
+      "features": [
+        "F2.2"
+      ],
+      "title": "Python unicast_pin.py UDP/TCP pinning and GetBestRoute2 bypass check",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 158,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.3-01",
+      "tier": 1,
+      "features": [
+        "F2.3"
+      ],
+      "title": "Multi-NIC pairing bundle URI/JSON roundtrip and virtual NIC filtering",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.3-02",
+      "tier": 1,
+      "features": [
+        "F2.3"
+      ],
+      "title": "QR code generation produces terminal, SVG, and valid PNG encoding URI",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 45,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.3-03",
+      "tier": 1,
+      "features": [
+        "F2.3"
+      ],
+      "title": "Parallel endpoint racer prefers udp+wss over wss_only and pre-rejects TUN/APIPA",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 560,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.3-04",
+      "tier": 1,
+      "features": [
+        "F2.3"
+      ],
+      "title": "Live rendezvous.js subprocess registers, resolves by hostId/roomCode, and strips PIN",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 709,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.3-05",
+      "tier": 1,
+      "features": [
+        "F2.3"
+      ],
+      "title": "Opportunistic mDNS announcement/decoding works on same-subnet without leaking PIN",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 3,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.4-01",
+      "tier": 1,
+      "features": [
+        "F2.4"
+      ],
+      "title": "Root CA + LAN leaf SAN cert generation and idempotent ensureLanCerts",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 212,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.4-02",
+      "tier": 1,
+      "features": [
+        "F2.4"
+      ],
+      "title": "HTTPS and WSS TLS handshakes succeed when trusting generated Root CA",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 73,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.4-03",
+      "tier": 1,
+      "features": [
+        "F2.4"
+      ],
+      "title": "Root CA download handler (PEM/DER) and multi-platform trust instructions",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 39,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.4-04",
+      "tier": 1,
+      "features": [
+        "F2.4"
+      ],
+      "title": "buildSanitizedProxyEnv and directFetch bypass trap HTTP_PROXY / NODE_USE_ENV_PROXY=1",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 98,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F2.4-05",
+      "tier": 1,
+      "features": [
+        "F2.4"
+      ],
+      "title": "Zero external IP/latency probes in network/ and route safety classification",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 2308,
+      "metrics": null,
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-01",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "docs/SUPER_SCREEN_EVALUATION.md completeness & Go/Defer decision",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1,
+      "metrics": {
+        "bytes": 7096
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-02",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "super-screen/ listDisplays() matches active Windows primary display",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 298,
+      "metrics": {
+        "displayCount": 1,
+        "primary": {
+          "id": "\\\\.\\DISPLAY1",
+          "deviceName": "\\\\.\\DISPLAY1",
+          "name": "27M2",
+          "deviceString": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "adapterName": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "adapterId": "0x00000000:0x00012df0",
+          "sourceId": 0,
+          "targetId": 4356,
+          "outputTechnology": 5,
+          "width": 2560,
+          "height": 1440,
+          "refreshHz": 59,
+          "hz": 59,
+          "hzExact": 59.951,
+          "dpi": 96,
+          "scale": 1,
+          "isPrimary": true,
+          "isVirtual": false,
+          "isThirdPartyProtected": false,
+          "isAttached": true,
+          "attached": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "workRect": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1392
+          },
+          "dxgiAdapterIdx": 0,
+          "ddagrabOutputIdx": 0
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-03",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "attachVirtualDisplay(1920, 1080, 60) honors Go or structured Defer contract",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 419,
+      "metrics": {
+        "supported": false,
+        "decision": "DEFER",
+        "action": "attachVirtualDisplay",
+        "dryRun": true,
+        "requested": {
+          "width": 1920,
+          "height": 1080,
+          "hz": 60
+        },
+        "reason": "Go-gates failed: ADMIN_ELEVATION (IsAdminElevated=false), DRIVER_AVAILABILITY (no CampusStream MIT IddCx driver installed; third-party oem165.inf untouched)",
+        "failedGates": [
+          "ADMIN_ELEVATION",
+          "DRIVER_AVAILABILITY"
+        ],
+        "metrics": {
+          "isAdminElevated": false,
+          "integrityRid": 0,
+          "elevationCheckErr": 0,
+          "ram": {
+            "totalGiB": 15.781,
+            "availableGiB": 2.649,
+            "usedPct": 83.2
+          },
+          "gpu": {
+            "present": true,
+            "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "driverVersion": "616.56",
+            "memoryTotalMiB": 8188,
+            "memoryUsedMiB": 1901,
+            "memoryFreeMiB": 6056,
+            "nvencActiveSessions": 0
+          },
+          "iddCx": {
+            "exists": true,
+            "path": "C:\\Windows\\System32\\drivers\\UMDF\\IddCx.dll",
+            "sizeBytes": 458752,
+            "fileVersion": "10.0.26100.9549"
+          },
+          "campusVddDriver": {
+            "installed": false,
+            "driverName": null
+          },
+          "thirdPartyVirtualDrivers": [
+            {
+              "inf": "oem165.inf",
+              "originalName": "gamevieweridddriver.inf",
+              "instanceId": "ROOT\\DISPLAY\\0001",
+              "driverDesc": "GameViewer Virtual Display Adapter",
+              "provider": "GameViewer",
+              "version": "15.6.5.199",
+              "driverDate": "2-28-2026",
+              "umdfExtensions": "IddCx0102",
+              "status": "OK",
+              "attachedDisplays": 0,
+              "detachedDisplays": 10,
+              "protectedReadOnly": true
+            }
+          ],
+          "desktopContext": {
+            "sessionId": 1,
+            "winSta": "WinSta0",
+            "threadDesktop": "exebox-YZ5RW3PXW4KUXYSICPM24Q3H2X",
+            "inputDesktop": "Default",
+            "inputDesktopWinErr": 0,
+            "isInputDesktop": false
+          },
+          "primaryDisplay": {
+            "id": "\\\\.\\DISPLAY1",
+            "name": "27M2",
+            "width": 2560,
+            "height": 1440,
+            "hz": 59,
+            "hzExact": 59.951,
+            "supportedHzAtCurrentRes": [
+              59,
+              60,
+              120,
+              240,
+              320
+            ],
+            "dwmMismatchWarning": true
+          }
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-04",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "detachVirtualDisplay(id) cleanly restores topology (or reports deferred state)",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1150,
+      "metrics": {
+        "targetId": "virtual-0",
+        "detachRes": {
+          "ok": false,
+          "supported": false,
+          "decision": "DEFER",
+          "action": "detachVirtualDisplay",
+          "dryRun": true,
+          "id": "virtual-0",
+          "reason": "NO_CAMPUS_VIRTUAL_DISPLAY_ATTACHED",
+          "failedGates": [
+            "DRIVER_AVAILABILITY"
+          ],
+          "metrics": {
+            "isAdminElevated": false,
+            "integrityRid": 0,
+            "elevationCheckErr": 0,
+            "ram": {
+              "totalGiB": 15.781,
+              "availableGiB": 2.643,
+              "usedPct": 83.3
+            },
+            "gpu": {
+              "present": true,
+              "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "driverVersion": "616.56",
+              "memoryTotalMiB": 8188,
+              "memoryUsedMiB": 1901,
+              "memoryFreeMiB": 6056,
+              "nvencActiveSessions": 0
+            },
+            "iddCx": {
+              "exists": true,
+              "path": "C:\\Windows\\System32\\drivers\\UMDF\\IddCx.dll",
+              "sizeBytes": 458752,
+              "fileVersion": "10.0.26100.9549"
+            },
+            "campusVddDriver": {
+              "installed": false,
+              "driverName": null
+            },
+            "thirdPartyVirtualDrivers": [
+              {
+                "inf": "oem165.inf",
+                "originalName": "gamevieweridddriver.inf",
+                "instanceId": "ROOT\\DISPLAY\\0001",
+                "driverDesc": "GameViewer Virtual Display Adapter",
+                "provider": "GameViewer",
+                "version": "15.6.5.199",
+                "driverDate": "2-28-2026",
+                "umdfExtensions": "IddCx0102",
+                "status": "OK",
+                "attachedDisplays": 0,
+                "detachedDisplays": 10,
+                "protectedReadOnly": true
+              }
+            ],
+            "desktopContext": {
+              "sessionId": 1,
+              "winSta": "WinSta0",
+              "threadDesktop": "exebox-YZ5RW3PXW4KUXYSICPM24Q3H2X",
+              "inputDesktop": "Default",
+              "inputDesktopWinErr": 0,
+              "isInputDesktop": false
+            },
+            "primaryDisplay": {
+              "id": "\\\\.\\DISPLAY1",
+              "name": "27M2",
+              "width": 2560,
+              "height": 1440,
+              "hz": 59,
+              "hzExact": 59.951,
+              "supportedHzAtCurrentRes": [
+                59,
+                60,
+                120,
+                240,
+                320
+              ],
+              "dwmMismatchWarning": true
+            }
+          }
+        }
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-05",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "setActiveStreamDisplay('\\\\\\\\.\\\\DISPLAY1') selects & persists target display",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 297,
+      "metrics": {
+        "ok": true,
+        "displayId": "\\\\.\\DISPLAY1",
+        "display": {
+          "id": "\\\\.\\DISPLAY1",
+          "deviceName": "\\\\.\\DISPLAY1",
+          "name": "27M2",
+          "deviceString": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "adapterName": "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "adapterId": "0x00000000:0x00012df0",
+          "sourceId": 0,
+          "targetId": 4356,
+          "outputTechnology": 5,
+          "width": 2560,
+          "height": 1440,
+          "refreshHz": 59,
+          "hz": 59,
+          "hzExact": 59.951,
+          "dpi": 96,
+          "scale": 1,
+          "isPrimary": true,
+          "isVirtual": false,
+          "isThirdPartyProtected": false,
+          "isAttached": true,
+          "attached": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "workRect": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1392
+          },
+          "dxgiAdapterIdx": 0,
+          "ddagrabOutputIdx": 0
+        },
+        "ddagrabOutputIdx": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1440
+        },
+        "selectorResult": null,
+        "activeDisplayId": "\\\\.\\DISPLAY1"
+      },
+      "notes": null,
+      "error": null
+    },
+    {
+      "id": "T1-F3.1-06",
+      "tier": 1,
+      "features": [
+        "F3.1"
+      ],
+      "title": "oem165.inf (GameViewer Virtual Display Adapter) remains untouched",
+      "status": "passed",
+      "errorCode": null,
+      "durationMs": 1192,
+      "metrics": {
+        "oem165Exists": true,
+        "sha256": "D468F98E98603230D2264BB2897BB231129F4081A028ADC3CC2F2BB2EBA89A6A"
+      },
+      "notes": null,
+      "error": null
+    }
+  ]
+}

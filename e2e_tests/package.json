@@ -1,0 +1,24 @@
+{
+  "name": "campus-stream-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Opaque-box 4-tier E2E test harness for CampusStream",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.1",
+    "ws": "^8.23.0"
+  },
+  "scripts": {
+    "test": "node runner.mjs --tier all",
+    "test:tier1": "node runner.mjs --tier 1",
+    "test:tier2": "node runner.mjs --tier 2",
+    "test:tier3": "node runner.mjs --tier 3",
+    "test:tier4": "node runner.mjs --tier 4",
+    "list": "node runner.mjs --list",
+    "self-check": "node runner.mjs --self-check",
+    "self-check:full": "node runner.mjs --self-check --require-full-coverage"
+  }
+}

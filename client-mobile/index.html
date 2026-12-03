@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>CampusStream Mobile</title>
+  <link rel="manifest" href="/mobile/manifest.webmanifest" />
+  <link rel="icon" href="/mobile/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/mobile/styles.css" />
+</head>
+<body>
+  <main id="viewport-stage" class="mob-stage" data-testid="viewport-stage">
+    <canvas id="remote-canvas" data-testid="remote-canvas"></canvas>
+    <div id="virtual-cursor" class="mob-virtual-cursor" data-testid="virtual-cursor" hidden></div>
+    <div id="touch-ripple" class="mob-ripple" hidden></div>
+  </main>
+
+  <textarea
+    id="ime-input"
+    class="mob-ime-input"
+    data-testid="ime-textarea"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    aria-label="Remote keyboard IME input"
+  > </textarea>
+  <div id="toolbar-root" class="mob-toolbar-root"></div>
+  <div id="hud-root" class="mob-hud-root" hidden></div>
+  <div id="pairing-overlay" class="mob-pairing-overlay" data-testid="pairing-overlay"></div>
+
+  <script type="module" src="/mobile/mobile_app.js"></script>
+</body>
+</html>

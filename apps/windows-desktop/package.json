@@ -1,0 +1,124 @@
+{
+  "name": "campusstream-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CampusStream unified Windows desktop application (Host + Client)",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke-test",
+    "build": "electron-builder --win dir --config.win.signAndEditExecutable=false"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.campusstream.desktop",
+    "productName": "CampusStream",
+    "asar": false,
+    "directories": {
+      "output": "../../dist/windows"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "core_paths.cjs",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "signAndEditExecutable": false
+    },
+    "extraResources": [
+      {
+        "from": "../../network",
+        "to": "core/network",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../../transport",
+        "to": "core/transport",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../../host-agent",
+        "to": "core/host-agent",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../../client-win",
+        "to": "core/client-win",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../../client-shared",
+        "to": "core/client-shared",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../../super-screen",
+        "to": "core/super-screen",
+        "filter": [
+          "**/*",
+          "!reports/**"
+        ]
+      },
+      {
+        "from": "../../vendor/ffmpeg/bin",
+        "to": "core/vendor/ffmpeg/bin",
+        "filter": [
+          "ffmpeg.exe",
+          "ffprobe.exe"
+        ]
+      },
+      {
+        "from": "../../node_modules/node-forge",
+        "to": "core/node_modules/node-forge"
+      },
+      {
+        "from": "../../node_modules/qrcode",
+        "to": "core/node_modules/qrcode"
+      },
+      {
+        "from": "../../node_modules/ws",
+        "to": "core/node_modules/ws"
+      },
+      {
+        "from": "../../node_modules/pngjs",
+        "to": "core/node_modules/pngjs"
+      },
+      {
+        "from": "../../node_modules/dijkstrajs",
+        "to": "core/node_modules/dijkstrajs"
+      },
+      {
+        "from": "../../package.json",
+        "to": "core/package.json"
+      },
+      {
+        "from": "../../pyproject.toml",
+        "to": "core/pyproject.toml"
+      },
+      {
+        "from": "../../uv.lock",
+        "to": "core/uv.lock"
+      }
+    ]
+  }
+}

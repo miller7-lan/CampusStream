@@ -1,0 +1,103 @@
+{
+  "benchmark": "latency",
+  "timestamp": "2026-11-25T19:57:20.129Z",
+  "passed": true,
+  "failures": [],
+  "config": {
+    "source": "testpattern",
+    "preset": "balanced",
+    "transport": "udp",
+    "encoder": "auto",
+    "decoder": "pyav",
+    "codec": "h264",
+    "warmupMs": 800,
+    "durationMs": 4000,
+    "thresholdMs": 30,
+    "inputPings": 30
+  },
+  "endpoint": {
+    "hostIp": "127.0.0.1",
+    "httpsPort": 52635,
+    "udpPort": 62805,
+    "ifIndex": 1,
+    "nicName": "Loopback"
+  },
+  "clockSync": {
+    "sampleCount": 16,
+    "usedCount": 8,
+    "offsetUs": "23",
+    "offsetMs": 0.023,
+    "rttMs": 0.397
+  },
+  "counts": {
+    "decodedFrames": 181,
+    "decodeErrors": 0,
+    "udpIncompleteDrops": 0,
+    "windowDurationMs": 3888
+  },
+  "stages": {
+    "s1Ms": {
+      "count": 181,
+      "min": 0.421,
+      "p50": 0.489,
+      "p95": 1.06,
+      "p99": 1.604,
+      "max": 1.785,
+      "mean": 0.587
+    },
+    "s2Ms": {
+      "count": 181,
+      "min": 3.262,
+      "p50": 3.569,
+      "p95": 4.326,
+      "p99": 4.785,
+      "max": 5.006,
+      "mean": 3.638
+    },
+    "sIpcMs": {
+      "count": 181,
+      "min": 0.209,
+      "p50": 0.258,
+      "p95": 0.337,
+      "p99": 0.392,
+      "max": 0.684,
+      "mean": 0.269
+    },
+    "s3Ms": {
+      "count": 181,
+      "min": 0.445,
+      "p50": 0.517,
+      "p95": 0.66,
+      "p99": 0.789,
+      "max": 0.804,
+      "mean": 0.535
+    },
+    "s4Ms": {
+      "count": 181,
+      "min": 5.1,
+      "p50": 5.574,
+      "p95": 6.234,
+      "p99": 6.588,
+      "max": 7.627,
+      "mean": 5.639
+    },
+    "e2eMs": {
+      "count": 181,
+      "min": 9.771,
+      "p50": 10.51,
+      "p95": 11.807,
+      "p99": 12.589,
+      "max": 12.977,
+      "mean": 10.668
+    },
+    "inputRttMs": {
+      "count": 30,
+      "min": 0.495,
+      "p50": 0.715,
+      "p95": 1.227,
+      "p99": 1.466,
+      "max": 1.553,
+      "mean": 0.802
+    }
+  }
+}

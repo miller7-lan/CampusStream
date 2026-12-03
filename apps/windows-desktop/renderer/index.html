@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusStream 校园极速远控</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">CS</div>
+        <div>
+          <div class="brand-title">CampusStream</div>
+          <div class="brand-sub">校园网毫秒级低延迟远控</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-tab="host">
+          <span class="nav-icon">🖥️</span>
+          <span>共享本机（被控端）</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="connect">
+          <span class="nav-icon">🎮</span>
+          <span>连接设备（主控端）</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="network">
+          <span class="nav-icon">🛡️</span>
+          <span>校园网卡隔离状态</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-row">
+            <span class="dot" id="sidebar-host-dot"></span>
+            <span id="sidebar-host-text">本机共享未开启</span>
+          </div>
+          <div class="status-row">
+            <span class="dot" id="sidebar-client-dot"></span>
+            <span id="sidebar-client-text">远控窗口未连接</span>
+          </div>
+        </div>
+        <div class="hint-text">关闭主窗口将自动安全停止本机共享并清理进程</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- Tab 1: 共享本机（被控端） -->
+      <section class="tab-panel active" id="panel-host">
+        <header class="panel-header">
+          <div>
+            <h1>共享本机（作为被控电脑）</h1>
+            <p class="subtitle">开启后，其他校园网 Windows 电脑或安卓手机 App 可直连操控本机（自动绕开代理/TUN 虚拟网卡）</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-host-toggle">开启远程共享</button>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">配对连接信息</div>
+            <div id="host-idle-box" class="empty-box">
+              <div class="empty-title">尚未开启共享</div>
+              <div class="empty-desc">点击右上角“开启远程共享”，即刻生成 6 位连接码与安卓扫码直连二维码。</div>
+            </div>
+
+            <div id="host-active-box" hidden>
+              <div class="pin-banner">
+                <div>
+                  <div class="pin-label">本机 6 位连接码（PIN）</div>
+                  <div class="pin-value" id="host-pin">------</div>
+                </div>
+                <button type="button" class="btn btn-secondary" id="btn-copy-pin">复制 PIN</button>
+              </div>
+
+              <div class="kv-list" id="host-endpoints"></div>
+
+              <div class="uri-row">
+                <input type="text" readonly id="host-uri" class="input mono" />
+                <button type="button" class="btn btn-secondary" id="btn-copy-uri">复制配对链接</button>
+              </div>
+
+              <div class="firewall-tip" id="host-firewall-tip" hidden></div>
+            </div>
+          </div>
+
+          <div class="card qr-card">
+            <div class="card-title">安卓 App 扫码直连</div>
+            <div id="host-qr-placeholder" class="qr-placeholder">开启共享后显示二维码</div>
+            <img id="host-qr-img" class="qr-img" alt="配对二维码" hidden />
+            <div class="qr-tip">打开手机上的 <strong>CampusStream 安卓 App</strong>，点击「扫码直连」扫描上方二维码即可免证书配置直连</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">共享参数设置（开启前可调整）</div>
+          <div class="form-grid-4">
+            <label class="field">
+              <span>物理校园网卡</span>
+              <select id="host-nic" class="input"></select>
+            </label>
+            <label class="field">
+              <span>默认画质档位</span>
+              <select id="host-preset" class="input">
+                <option value="smooth">流畅（720p · 30fps · VBR 4Mbps）</option>
+                <option value="balanced">均衡（1080p · 60fps · VBR 12Mbps）</option>
+                <option value="ultra" selected>超清原生（原生零拷贝 · 60fps · VBR 25Mbps · 推荐）</option>
+                <option value="max">极致跑满（原生 · 60fps · CBR 120Mbps）</option>
+                <option value="native">原生自适应（匹配显示器分辨率）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>系统音频采集</span>
+              <select id="host-audio" class="input">
+                <option value="wasapi" selected>WASAPI 系统音频（默认）</option>
+                <option value="off">关闭音频</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <input type="checkbox" id="host-loopback" />
+              <span>允许本机 127.0.0.1 自测</span>
+            </label>
+          </div>
+
+          <details class="sunshine-accordion" id="host-advanced-details">
+            <summary class="sunshine-summary">
+              <span class="sunshine-summary-title">高级串流参数（帧率 / 码率 / 编码 / GOP / UDP FEC）</span>
+              <span class="sunshine-summary-right">
+                <span class="badge badge-info mono" id="host-settings-summary">60fps · 25 Mbps · H.264 VBR · GOP 3s · FEC 15%</span>
+                <span class="sunshine-chevron">▾</span>
+              </span>
+            </summary>
+
+            <div class="sunshine-panel">
+              <div class="form-grid-4">
+                <label class="field">
+                  <span>帧率上限 (FPS)</span>
+                  <select id="host-fps" class="input">
+                    <option value="30">30 fps</option>
+                    <option value="60" selected>60 fps</option>
+                    <option value="90">90 fps</option>
+                    <option value="120">120 fps</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>视频编码器</span>
+                  <select id="host-codec" class="input">
+                    <option value="h264" selected>H.264 (兼容性最佳)</option>
+                    <option value="hevc">H.265 / HEVC (高画质省流)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>码控模式 (Rate Control)</span>
+                  <select id="host-rc" class="input">
+                    <option value="vbr" selected>VBR (静止画面降流)</option>
+                    <option value="cbr">CBR (恒定低抖动)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>GOP 关键帧间隔</span>
+                  <select id="host-gop" class="input">
+                    <option value="1">1 秒</option>
+                    <option value="3" selected>3 秒 (推荐防Wi-Fi突发)</option>
+                    <option value="5">5 秒</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="sunshine-row-2">
+                <label class="field sunshine-bitrate-field">
+                  <div class="slider-label-row">
+                    <span>目标码率上限（4 – 150 Mbps）</span>
+                    <strong class="mono accent-text" id="host-bitrate-val">25 Mbps</strong>
+                  </div>
+                  <input type="range" id="host-bitrate" class="range-input" min="4" max="150" step="1" value="25" />
+                </label>
+
+                <label class="field">
+                  <span>UDP FEC 抗丢包冗余</span>
+                  <select id="host-fec" class="input">
+                    <option value="0">0% (关闭)</option>
+                    <option value="15" selected>15% (均衡抗丢包)</option>
+                    <option value="25">25% (强抗突发丢包)</option>
+                  </select>
+                </label>
+
+                <div class="field align-end">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-host-reset-settings">恢复推荐默认</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title">运行日志</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-nics-1">刷新网卡</button>
+          </div>
+          <pre class="log-box" id="host-logs">等待启动共享...</pre>
+        </div>
+      </section>
+
+      <!-- Tab 2: 连接设备（主控端） -->
+      <section class="tab-panel" id="panel-connect">
+        <header class="panel-header">
+          <div>
+            <h1>连接其他 Windows 设备</h1>
+            <p class="subtitle">输入被控端 IP 与 6 位 PIN，或粘贴配对链接，将直接弹出独立低延迟远控桌面窗口（按 F11 全屏，F9 锁鼠标）</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" id="btn-disconnect-client" hidden>断开当前远控窗口</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="card-title">快速连接</div>
+          <div class="uri-row">
+            <input type="text" id="conn-uri" class="input mono" placeholder="可选：粘贴 campusrdp://v1/... 配对链接自动填充" />
+            <button type="button" class="btn btn-secondary" id="btn-parse-uri">解析填充</button>
+          </div>
+
+          <div class="form-grid-4" style="margin-top: 14px;">
+            <label class="field">
+              <span>目标设备 IP</span>
+              <input type="text" id="conn-host" class="input mono" placeholder="例如 10.21.35.181" />
+            </label>
+            <label class="field">
+              <span>端口（默认 48443）</span>
+              <input type="number" id="conn-port" class="input mono" value="48443" />
+            </label>
+            <label class="field">
+              <span>6 位连接码（PIN）</span>
+              <input type="text" id="conn-pin" class="input mono" placeholder="6 位数字" />
+            </label>
+            <label class="field">
+              <span>设备备注名（可选）</span>
+              <input type="text" id="conn-name" class="input" placeholder="如：实验室台式机" />
+            </label>
+          </div>
+
+          <div class="form-grid-4" style="margin-top: 12px;">
+            <label class="field">
+              <span>传输模式</span>
+              <select id="conn-transport" class="input">
+                <option value="auto" selected>自动优选（UDP 直连优先）</option>
+                <option value="udp">强制 UDP 最低延迟</option>
+                <option value="wss">强制 WSS TLS 传输</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>本机出站物理网卡</span>
+              <select id="conn-nic" class="input"></select>
+            </label>
+            <label class="field checkbox-field">
+              <input type="checkbox" id="conn-loopback" />
+              <span>允许连接本机 127.0.0.1</span>
+            </label>
+            <div class="field align-end">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-client-connect">立即连接</button>
+            </div>
+          </div>
+
+          <div class="err-banner" id="conn-error" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title">历史设备（点击一键重连）</span>
+            <span class="hint-text" id="devices-count">0 台设备</span>
+          </div>
+          <div id="devices-list" class="devices-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 校园网卡隔离状态 -->
+      <section class="tab-panel" id="panel-network">
+        <header class="panel-header">
+          <div>
+            <h1>校园网物理网卡探测与 TUN 隔离</h1>
+            <p class="subtitle">严格纯本地 Win32 接口检测（不访问公网 IP 或外网测速），通过 IP_UNICAST_IF=31 绑定真实物理接口</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" id="btn-refresh-nics-2">重新探测物理网卡</button>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">已放行的物理校园网卡</div>
+            <div id="nic-valid-list" class="nic-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">已自动拦截隔离的虚拟/TUN 网卡</div>
+            <div id="nic-rejected-list" class="nic-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="./app.js"></script>
+</body>
+</html>

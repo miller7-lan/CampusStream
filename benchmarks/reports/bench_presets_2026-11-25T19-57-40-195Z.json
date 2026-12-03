@@ -1,0 +1,90 @@
+{
+  "benchmark": "presets",
+  "timestamp": "2026-11-25T19:57:40.195Z",
+  "passed": false,
+  "failures": [
+    "First frame of smooth was not an IDR keyframe",
+    "Header mismatch on balanced: expected 1920x1080@60 (idx=1), got 1920x1080@30 (idx=1)"
+  ],
+  "config": {
+    "source": "testpattern",
+    "transport": "udp",
+    "holdMs": 1200,
+    "maxBitrateKbps": 120000,
+    "maxFps": 60
+  },
+  "disconnects": 0,
+  "seqMonotonic": true,
+  "bitrateMonotonic": true,
+  "totalFramesObserved": 338,
+  "tiers": [
+    {
+      "presetId": "smooth",
+      "expectedIdx": 0,
+      "expectedWidth": 1280,
+      "expectedHeight": 720,
+      "expectedFps": 30,
+      "observedIdx": 0,
+      "observedWidth": 1280,
+      "observedHeight": 720,
+      "observedFps": 30,
+      "firstIsKeyframe": false,
+      "swapLatencyMs": null,
+      "clientGapMs": null,
+      "framesReceived": 40,
+      "measuredFps": 32.74,
+      "wireMbps": 5.45
+    },
+    {
+      "presetId": "balanced",
+      "expectedIdx": 1,
+      "expectedWidth": 1920,
+      "expectedHeight": 1080,
+      "expectedFps": 60,
+      "observedIdx": 1,
+      "observedWidth": 1920,
+      "observedHeight": 1080,
+      "observedFps": 30,
+      "firstIsKeyframe": true,
+      "swapLatencyMs": 169.46,
+      "clientGapMs": 2.86,
+      "framesReceived": 83,
+      "measuredFps": 69.1,
+      "wireMbps": 28.83
+    },
+    {
+      "presetId": "ultra",
+      "expectedIdx": 2,
+      "expectedWidth": 2560,
+      "expectedHeight": 1440,
+      "expectedFps": 60,
+      "observedIdx": 2,
+      "observedWidth": 2560,
+      "observedHeight": 1440,
+      "observedFps": 60,
+      "firstIsKeyframe": true,
+      "swapLatencyMs": 190.68,
+      "clientGapMs": 14.49,
+      "framesReceived": 85,
+      "measuredFps": 69.95,
+      "wireMbps": 71.67
+    },
+    {
+      "presetId": "max",
+      "expectedIdx": 3,
+      "expectedWidth": 2560,
+      "expectedHeight": 1440,
+      "expectedFps": 60,
+      "observedIdx": 3,
+      "observedWidth": 2560,
+      "observedHeight": 1440,
+      "observedFps": 60,
+      "firstIsKeyframe": true,
+      "swapLatencyMs": 200.43,
+      "clientGapMs": 10.1,
+      "framesReceived": 85,
+      "measuredFps": 70.58,
+      "wireMbps": 145.29
+    }
+  ]
+}

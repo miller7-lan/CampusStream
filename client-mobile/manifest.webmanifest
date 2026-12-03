@@ -1,0 +1,19 @@
+{
+  "name": "CampusStream Remote Desktop",
+  "short_name": "CampusStream",
+  "description": "Low-latency campus remote desktop control for mobile and tablet",
+  "start_url": "/mobile/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b14",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/mobile/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

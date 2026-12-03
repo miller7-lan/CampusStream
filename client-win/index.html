@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusStream Desktop</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230b1120'/><path d='M3.5 4.5h9v6h-9z' fill='%2338bdf8'/><path d='M6 12h4' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="/win/styles.css" />
+</head>
+<body>
+  <div class="win-topbar-hotzone" data-testid="win-topbar-hotzone"></div>
+
+  <header class="win-topbar" data-testid="win-topbar" data-collapsed="false" data-pinned="false">
+    <div class="win-pill-bar" data-testid="win-pill-bar">
+      <div class="win-brand">
+        <span class="win-dot" data-testid="conn-dot" data-status="disconnected" data-connected="false"></span>
+        <strong class="win-brand-name">CampusStream</strong>
+        <span class="win-pill" data-testid="transport-pill">Disconnected</span>
+        <span class="win-pill win-pill-muted" data-testid="unicast-pill">IP_UNICAST_IF=31</span>
+      </div>
+
+      <div class="win-bar-controls">
+        <label class="win-label">NIC
+          <select data-testid="nic-select"></select>
+        </label>
+        <span class="win-pill win-pill-warn" data-testid="rejected-nics-pill" title="Virtual/TUN adapters excluded">0 excluded</span>
+        <button type="button" class="cs-btn" data-testid="btn-pointer-lock" title="Toggle Pointer Lock (F9)">Pointer Lock</button>
+        <button type="button" class="cs-btn" data-testid="btn-fullscreen" title="Toggle Fullscreen (F11)">Fullscreen</button>
+        <button type="button" class="cs-btn" data-testid="btn-hud-toggle" title="Cycle HUD Mode (Detailed / Mini / Hidden)">HUD</button>
+        <button type="button" class="cs-btn cs-btn-drawer" data-testid="btn-drawer-toggle" title="Open Control &amp; Settings Drawer">控制与设置</button>
+        <button type="button" class="cs-btn" data-testid="btn-connect-modal">Connect</button>
+        <button type="button" class="cs-btn cs-btn-primary" data-testid="reconnect-btn" hidden>Reconnect</button>
+        <button type="button" class="cs-btn cs-btn-danger" data-testid="btn-disconnect" hidden>Disconnect</button>
+        <button type="button" class="cs-btn win-pin-btn" data-testid="btn-topbar-pin" aria-pressed="false" title="Pin top bar (prevent auto-hide)">Pin</button>
+      </div>
+    </div>
+
+    <button type="button" class="win-pull-tab" data-testid="win-pull-tab" title="Hover or click to expand control pill">
+      <span class="win-pull-dot" data-testid="pull-tab-dot"></span>
+      <span class="win-pull-label" data-testid="pull-tab-label">CampusStream ▾</span>
+    </button>
+  </header>
+
+  <main class="win-stage" data-testid="win-stage">
+    <canvas id="remote-canvas" data-testid="remote-canvas" tabindex="0"></canvas>
+    <div id="hud-root" class="win-hud-root"></div>
+    <div class="win-toast" data-testid="win-toast" hidden></div>
+  </main>
+
+  <div class="win-drawer-backdrop" data-testid="drawer-backdrop" hidden></div>
+  <aside class="win-drawer" data-testid="control-drawer" aria-hidden="true" hidden>
+    <div class="win-drawer-header">
+      <div>
+        <div class="win-drawer-title">远程控制与串流设置</div>
+        <div class="win-drawer-sub" data-testid="drawer-session-summary">等待连接或已就绪</div>
+      </div>
+      <button type="button" class="cs-btn win-drawer-close" data-testid="btn-drawer-close" aria-label="Close Drawer">✕</button>
+    </div>
+
+    <div class="win-drawer-body">
+      <section class="win-drawer-section">
+        <div class="win-section-title">快捷操作</div>
+        <div class="win-action-grid">
+          <button type="button" class="cs-btn" data-testid="drawer-btn-pointer-lock">鼠标锁定 (F9)</button>
+          <button type="button" class="cs-btn" data-testid="drawer-btn-fullscreen">全屏切换 (F11)</button>
+          <button type="button" class="cs-btn" data-testid="drawer-btn-capture">热键接管: ON</button>
+          <button type="button" class="cs-btn" data-testid="drawer-btn-idr">强制关键帧 (IDR)</button>
+          <button type="button" class="cs-btn" data-testid="drawer-btn-audio">声音 / 静音</button>
+          <button type="button" class="cs-btn cs-btn-danger" data-testid="drawer-btn-disconnect">断开连接</button>
+        </div>
+
+        <div class="win-inline-field">
+          <label class="win-drawer-field">
+            <span>被控显示器切换</span>
+            <select data-testid="drawer-display-select"></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="win-drawer-section">
+        <div class="win-section-title">一键发送系统热键</div>
+        <div class="win-hotkey-grid">
+          <button type="button" class="cs-btn" data-testid="hotkey-esc">Esc</button>
+          <button type="button" class="cs-btn" data-testid="hotkey-win">Win</button>
+          <button type="button" class="cs-btn" data-testid="hotkey-alt-tab">Alt + Tab</button>
+          <button type="button" class="cs-btn" data-testid="hotkey-win-d">Win + D</button>
+          <button type="button" class="cs-btn" data-testid="hotkey-taskmgr">Ctrl+Shift+Esc</button>
+          <button type="button" class="cs-btn" data-testid="hotkey-cad">Ctrl+Alt+Del</button>
+        </div>
+      </section>
+
+      <section class="win-drawer-section">
+        <div class="win-section-title">剪贴板同步</div>
+        <textarea class="win-drawer-textarea" data-testid="drawer-clipboard-text" rows="2" placeholder="输入文本发送至被控端，或从被控端拉取剪贴板"></textarea>
+        <div class="win-drawer-row">
+          <button type="button" class="cs-btn" data-testid="drawer-btn-clip-pull">拉取被控端</button>
+          <button type="button" class="cs-btn cs-btn-primary" data-testid="drawer-btn-clip-push">发送到被控端</button>
+          <span class="win-drawer-hint" data-testid="drawer-clipboard-msg"></span>
+        </div>
+      </section>
+
+      <section class="win-drawer-section">
+        <div class="win-section-title-row">
+          <span class="win-section-title">画质、编码与传输（自动保存并实时生效）</span>
+        </div>
+        <div class="win-settings-grid">
+          <label class="win-drawer-field">
+            <span>分辨率档位</span>
+            <select data-testid="setting-preset">
+              <option value="smooth">smooth · 720p 流畅</option>
+              <option value="balanced">balanced · 1080p 均衡</option>
+              <option value="ultra">ultra · 超清原生零拷贝</option>
+              <option value="max">max · 极致跑满</option>
+              <option value="native">native · 宿主原生分辨率</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>帧率 (FPS)</span>
+            <select data-testid="setting-fps">
+              <option value="30">30 fps</option>
+              <option value="60">60 fps</option>
+              <option value="90">90 fps</option>
+              <option value="120">120 fps</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field win-span-2">
+            <div class="win-slider-head">
+              <span>目标码率</span>
+              <strong data-testid="setting-bitrate-val">25 Mbps</strong>
+            </div>
+            <input type="range" min="4" max="150" step="1" value="25" data-testid="setting-bitrate" />
+          </label>
+
+          <label class="win-drawer-field">
+            <span>视频编码</span>
+            <select data-testid="setting-codec">
+              <option value="h264">H.264 (AVC)</option>
+              <option value="hevc">H.265 (HEVC)</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>码控模式</span>
+            <select data-testid="setting-rc">
+              <option value="vbr">VBR (静止省流)</option>
+              <option value="cbr">CBR (恒定高码率)</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>关键帧间隔 (GOP)</span>
+            <select data-testid="setting-gop">
+              <option value="1">1 秒</option>
+              <option value="3">3 秒 (推荐)</option>
+              <option value="5">5 秒</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>UDP FEC 抗丢包冗余</span>
+            <select data-testid="setting-fec">
+              <option value="0">0% (关闭)</option>
+              <option value="15">15% (推荐)</option>
+              <option value="25">25% (强纠错)</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>传输通道</span>
+            <select data-testid="setting-transport">
+              <option value="auto">Auto (UDP 优先)</option>
+              <option value="udp">UDP 直连</option>
+              <option value="wss">WSS TLS 隧道</option>
+            </select>
+          </label>
+
+          <label class="win-drawer-field">
+            <span>HUD 遥测显示</span>
+            <select data-testid="setting-hud-mode">
+              <option value="detailed">Detailed (完整遥测与快捷栏)</option>
+              <option value="mini">Mini (单行精简状态条)</option>
+              <option value="hidden">Hidden (完全隐藏)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="win-drawer-footer-actions">
+          <button type="button" class="cs-btn" data-testid="btn-reset-stream-settings">恢复默认</button>
+          <button type="button" class="cs-btn cs-btn-primary" data-testid="btn-apply-stream-settings">立即应用</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <dialog class="win-modal" data-testid="connect-dialog">
+    <form method="dialog" class="win-modal-form" data-testid="connect-form">
+      <h2>Connect to CampusStream Host</h2>
+      <label>
+        Pairing URI (`campusrdp://v1/...`)
+        <input type="text" name="uri" data-testid="input-uri" placeholder="campusrdp://v1/..." />
+      </label>
+      <div class="win-form-grid">
+        <label>Host IP <input type="text" name="host" data-testid="input-host" placeholder="10.21.35.181" /></label>
+        <label>HTTPS Port <input type="number" name="port" data-testid="input-port" value="48443" /></label>
+        <label>PIN <input type="text" name="pin" data-testid="input-pin" placeholder="123456" /></label>
+        <label>Transport
+          <select name="transport" data-testid="input-transport">
+            <option value="auto">Auto (UDP preferred)</option>
+            <option value="udp">UDP Pinned</option>
+            <option value="wss">WSS TLS Pinned</option>
+          </select>
+        </label>
+      </div>
+      <div class="win-modal-actions">
+        <button type="button" class="cs-btn" data-testid="btn-mdns-scan">Scan mDNS</button>
+        <button type="button" class="cs-btn" data-testid="btn-modal-cancel">Cancel</button>
+        <button type="submit" class="cs-btn cs-btn-primary" data-testid="connect-btn">Connect</button>
+      </div>
+      <p class="win-modal-err" data-testid="modal-error" hidden></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="/win/win_app.js"></script>
+</body>
+</html>

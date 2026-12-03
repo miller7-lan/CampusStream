@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-26T00:27:10Z",
+  "host": {
+    "hostname": "LAPTOP-ACTJM6T3",
+    "os": "Windows 11 (10.0.26200)",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "isAdminElevated": false,
+    "desktopContext": {
+      "sessionId": 1,
+      "winSta": "WinSta0",
+      "threadDesktop": "exebox-67GVMWAFCSUSPL4HGBM5NEJ6QL",
+      "inputDesktop": "Default",
+      "inputDesktopWinErr": 0,
+      "isInputDesktop": false
+    }
+  },
+  "drivers": {
+    "iddCx": {
+      "exists": true,
+      "path": "C:\\Windows\\System32\\drivers\\UMDF\\IddCx.dll",
+      "sizeBytes": 458752,
+      "fileVersion": "10.0.26100.9549"
+    },
+    "campusVdd": {
+      "installed": false,
+      "driverName": null,
+      "candidateOss": [
+        {
+          "name": "VirtualDrivers/Virtual-Display-Driver",
+          "license": "MIT",
+          "requiresAdmin": true
+        },
+        {
+          "name": "SudoVDA (Apollo)",
+          "license": "MIT",
+          "requiresAdmin": true
+        }
+      ]
+    },
+    "thirdPartyVirtualDisplays": [
+      {
+        "inf": "oem165.inf",
+        "originalName": "gamevieweridddriver.inf",
+        "instanceId": "ROOT\\DISPLAY\\0001",
+        "driverDesc": "GameViewer Virtual Display Adapter",
+        "provider": "GameViewer",
+        "version": "15.6.5.199",
+        "driverDate": "2-28-2026",
+        "umdfExtensions": "IddCx0102",
+        "status": "OK",
+        "attachedDisplays": 0,
+        "detachedDisplays": 10,
+        "protectedReadOnly": true
+      }
+    ]
+  },
+  "memory": {
+    "totalGiB": 15.781,
+    "availableGiB": 1.872,
+    "usedPct": 88.1,
+    "minRequiredFreeGiB": 2.5
+  },
+  "gpu": {
+    "present": true,
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driverVersion": "616.56",
+    "memoryTotalMiB": 8188,
+    "memoryUsedMiB": 2050,
+    "memoryFreeMiB": 5907,
+    "nvencSessionsBaseline": 0
+  },
+  "displays": {
+    "activeCount": 1,
+    "detachedCount": 13,
+    "primary": {
+      "id": "\\\\.\\DISPLAY1",
+      "name": "Generic PnP Monitor",
+      "width": 2560,
+      "height": 1600,
+      "hz": 165,
+      "hzExact": 165.04,
+      "supportedHzAtCurrentRes": [
+        30,
+        48,
+        60,
+        75,
+        100,
+        120,
+        165
+      ],
+      "dwmMismatchRisk": false
+    },
+    "active": [
+      {
+        "id": "\\\\.\\DISPLAY1",
+        "deviceName": "\\\\.\\DISPLAY1",
+        "name": "Generic PnP Monitor",
+        "deviceString": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "adapterName": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "adapterId": "0x00000000:0x00012df0",
+        "sourceId": 0,
+        "targetId": 4357,
+        "outputTechnology": 11,
+        "width": 2560,
+        "height": 1600,
+        "refreshHz": 165,
+        "hz": 165,
+        "hzExact": 165.04,
+        "dpi": 144,
+        "scale": 1.5,
+        "isPrimary": true,
+        "isVirtual": false,
+        "isThirdPartyProtected": false,
+        "isAttached": true,
+        "attached": true,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1600
+        },
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1600
+        },
+        "workRect": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1528
+        },
+        "dxgiAdapterIdx": 0,
+        "ddagrabOutputIdx": 0
+      }
+    ]
+  },
+  "nvencBenchmarks": {
+    "ffmpegPath": "vendor/ffmpeg/bin/ffmpeg.exe",
+    "ffmpegVersion": "9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "durationPerCaseSec": 2.0,
+    "lavfiCases": [
+      {
+        "id": "1440p60",
+        "width": 2560,
+        "height": 1440,
+        "targetFps": 60,
+        "bitrateKbps": 50000,
+        "codec": "h264_nvenc",
+        "rc": 0,
+        "timedOut": false,
+        "framesEncoded": 120,
+        "wallSec": 1.097,
+        "achievedFps": 109.39,
+        "realtimeRatio": 1.823,
+        "ffmpegSpeedX": 2.39,
+        "sustainableRealtime": true,
+        "peakVramUsedMiB": 2301,
+        "vramDeltaMiB": 251,
+        "peakNvencSessions": 1,
+        "peakGpuUtilPct": 28
+      },
+      {
+        "id": "4k60",
+        "width": 3840,
+        "height": 2160,
+        "targetFps": 60,
+        "bitrateKbps": 100000,
+        "codec": "h264_nvenc",
+        "rc": 0,
+        "timedOut": false,
+        "framesEncoded": 120,
+        "wallSec": 1.472,
+        "achievedFps": 81.52,
+        "realtimeRatio": 1.359,
+        "ffmpegSpeedX": 1.51,
+        "sustainableRealtime": true,
+        "peakVramUsedMiB": 2504,
+        "vramDeltaMiB": 454,
+        "peakNvencSessions": 1,
+        "peakGpuUtilPct": 28
+      },
+      {
+        "id": "4k120",
+        "width": 3840,
+        "height": 2160,
+        "targetFps": 120,
+        "bitrateKbps": 160000,
+        "codec": "h264_nvenc",
+        "rc": 0,
+        "timedOut": false,
+        "framesEncoded": 240,
+        "wallSec": 4.544,
+        "achievedFps": 52.82,
+        "realtimeRatio": 0.44,
+        "ffmpegSpeedX": 0.472,
+        "sustainableRealtime": false,
+        "peakVramUsedMiB": 2538,
+        "vramDeltaMiB": 488,
+        "peakNvencSessions": 1,
+        "peakGpuUtilPct": 26
+      }
+    ],
+    "testpatternCases": [
+      {
+        "id": "tp_1440p60",
+        "width": 2560,
+        "height": 1440,
+        "targetFps": 60,
+        "bitrateKbps": 50000,
+        "encoderMode": "nvenc",
+        "framesEmitted": 82,
+        "captureWindowSec": 1.065,
+        "achievedFps": 77.01,
+        "encLatencyMsP50": 5.835,
+        "encLatencyMsP95": 46.389,
+        "encLatencyMsMean": 20.868,
+        "statusEvents": []
+      },
+      {
+        "id": "tp_4k60",
+        "width": 3840,
+        "height": 2160,
+        "targetFps": 60,
+        "bitrateKbps": 100000,
+        "encoderMode": "nvenc",
+        "framesEmitted": 75,
+        "captureWindowSec": 1.049,
+        "achievedFps": 71.52,
+        "encLatencyMsP50": 15.713,
+        "encLatencyMsP95": 104.164,
+        "encLatencyMsMean": 42.49,
+        "statusEvents": []
+      },
+      {
+        "id": "tp_4k120",
+        "width": 3840,
+        "height": 2160,
+        "targetFps": 120,
+        "bitrateKbps": 160000,
+        "encoderMode": "nvenc",
+        "framesEmitted": 104,
+        "captureWindowSec": 1.063,
+        "achievedFps": 97.81,
+        "encLatencyMsP50": 93.35,
+        "encLatencyMsP95": 97.888,
+        "encLatencyMsMean": 86.036,
+        "statusEvents": []
+      }
+    ]
+  },
+  "gates": {
+    "adminElevation": {
+      "passed": false,
+      "actual": false,
+      "required": true,
+      "blocking": true
+    },
+    "freeRamGiB": {
+      "passed": false,
+      "actual": 1.872,
+      "requiredMin": 2.5,
+      "blocking": true
+    },
+    "freeVramMiB": {
+      "passed": true,
+      "actual": 5907,
+      "requiredMin": 1536,
+      "blocking": true
+    },
+    "campusVddDriver": {
+      "passed": false,
+      "actual": false,
+      "required": true,
+      "blocking": true
+    },
+    "encode4k120Realtime": {
+      "passed": false,
+      "actualFps": 52.82,
+      "requiredFps": 114.0,
+      "blocking": false
+    },
+    "dwmRefreshAlignment": {
+      "passed": true,
+      "primaryHz": 165.04,
+      "targetVirtualHz": 120,
+      "blocking": false
+    }
+  },
+  "decision": {
+    "virtualDisplayDriver": "DEFER",
+    "win32MultiMonitorControl": "IMPLEMENT",
+    "blockingFailedGates": [
+      "adminElevation",
+      "freeRamGiB",
+      "campusVddDriver"
+    ],
+    "advisoryFailedGates": [
+      "encode4k120Realtime"
+    ],
+    "summary": "Defer bundled IddCx virtual display driver installation; implement Win32 SetDisplayConfig/ChangeDisplaySettingsEx multi-monitor control with objective Go/Defer gates.",
+    "reasons": [
+      "Host runs un-elevated (IsAdminElevated=false); installing/provisioning a UMDF IddCx driver requires Administrator elevation.",
+      "Physical free RAM is 1.872 GiB (< 2.50 GiB minimum threshold) before adding a secondary DWM swapchain.",
+      "No CampusStream MIT IddCx driver is installed; third-party GameViewer oem165.inf is strictly protected and untouched.",
+      "FFmpeg h264_nvenc 4K@120 lavfi benchmark achieved 52.82 fps (< 114.0 fps 0.95x real-time threshold)."
+    ]
+  },
+  "processAudit": {
+    "preExistingFfmpegPids": [],
+    "spawnedFfmpegPids": [
+      42140,
+      47744,
+      46412,
+      37504,
+      50364,
+      44344
+    ],
+    "postRunFfmpegPids": [],
+    "externalBackgroundFfmpegPids": [],
+    "leakedFfmpegPids": [],
+    "leakedFfmpegCount": 0
+  }
+}

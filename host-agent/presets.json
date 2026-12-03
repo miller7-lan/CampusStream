@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "maxBitrateKbps": 250000,
+  "minBitrateKbps": 500,
+  "defaultPresetId": "balanced",
+  "defaultGopSeconds": 3,
+  "defaultNvencPreset": "p2",
+  "defaultFecPercent": 15,
+  "presets": {
+    "smooth": {
+      "id": "smooth",
+      "index": 0,
+      "label": "Smooth (720p30 VBR)",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "bitrateKbps": 4000,
+      "codec": "h264_nvenc",
+      "rc": "vbr",
+      "gopSeconds": 3,
+      "nvencPreset": "p2",
+      "fecPercent": 15,
+      "native": false
+    },
+    "balanced": {
+      "id": "balanced",
+      "index": 1,
+      "label": "Balanced (1080p60 VBR)",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "bitrateKbps": 12000,
+      "codec": "h264_nvenc",
+      "rc": "vbr",
+      "gopSeconds": 3,
+      "nvencPreset": "p2",
+      "fecPercent": 15,
+      "native": false
+    },
+    "ultra": {
+      "id": "ultra",
+      "index": 2,
+      "label": "Ultra Native (Zero-Copy 60fps VBR)",
+      "width": 2560,
+      "height": 1440,
+      "fps": 60,
+      "bitrateKbps": 25000,
+      "codec": "h264_nvenc",
+      "rc": "vbr",
+      "gopSeconds": 3,
+      "nvencPreset": "p2",
+      "fecPercent": 15,
+      "native": true
+    },
+    "max": {
+      "id": "max",
+      "index": 3,
+      "label": "Max CBR (Native High-Bitrate)",
+      "width": 2560,
+      "height": 1440,
+      "fps": 60,
+      "bitrateKbps": 120000,
+      "codec": "h264_nvenc",
+      "rc": "cbr",
+      "gopSeconds": 3,
+      "nvencPreset": "p2",
+      "fecPercent": 15,
+      "native": true,
+      "supportedFps": [60, 120]
+    }
+  }
+}

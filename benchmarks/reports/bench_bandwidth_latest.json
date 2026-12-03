@@ -1,0 +1,50 @@
+{
+  "benchmark": "bandwidth",
+  "timestamp": "2026-11-26T10:36:15.834Z",
+  "passed": true,
+  "failures": [],
+  "config": {
+    "width": 2560,
+    "height": 1440,
+    "fps": 60,
+    "bitrateKbps": 160000,
+    "transport": "udp",
+    "warmupMs": 800,
+    "durationMs": 3000,
+    "minRatio": 0.8
+  },
+  "endpoint": {
+    "hostIp": "127.0.0.1",
+    "httpsPort": 59455,
+    "udpPort": 55967,
+    "ifIndex": 1,
+    "nicName": "Loopback"
+  },
+  "baseline": {
+    "isSameHostLocal": true,
+    "nicLinkSpeedMbps": null,
+    "rawSocketMbps": 883.46,
+    "rawLossPct": 0,
+    "packetsSent": 85416,
+    "packetsReceived": 85416,
+    "bytesReceived": 116165760
+  },
+  "media": {
+    "framesReceived": 180,
+    "receivedFps": 60.34,
+    "wireGoodputMbps": 159.21,
+    "vclGoodputMbps": 159.19,
+    "maxFrameBytes": 513650,
+    "seqGaps": 0,
+    "frameLossPct": 0,
+    "udpIncompleteDrops": 0,
+    "udpDatagramsReassembled": 252
+  },
+  "comparison": {
+    "configuredTargetMbps": 160,
+    "pctOfConfiguredTarget": 99.5,
+    "pctOfRawSocket": 18,
+    "pctOfNicLink": null,
+    "bottleneckClassification": "LOOPBACK_EXCEEDS_NVENC_PRESET_CEILING"
+  }
+}

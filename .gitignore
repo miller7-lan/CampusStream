@@ -1,8 +1,51 @@
+# ==============================================================================
+# Secrets, Signing Keystores, Certificates & Local Runtime State (NEVER COMMIT)
+# ==============================================================================
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.der
+*.csr
+.env
+.env.*
+devices.json
+host-certs/
+apps/android-client/keystore/
+apps/android-client/local.properties
+e2e_tests/reports/artifacts/
+
+# ==============================================================================
+# Dependencies, Virtual Environments, Toolchains & Build Outputs
+# ==============================================================================
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+vendor/
+tools/
+dist/
+
+# Android / Gradle build outputs & local caches
+apps/android-client/.gradle/
+apps/android-client/.kotlin/
+apps/android-client/build/
+apps/android-client/app/build/
+apps/android-client/app/release/
+apps/android-client/.cxx/
+
+# Logs, temporary & OS files
+*.log
+*.tmp
+*.bak
 .DS_Store
 Thumbs.db
 desktop.ini
-*.log
-.env
-.env.*
+
+# Local (AgentDesk)
 !.env.example
-node_modules/

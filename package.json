@@ -1,0 +1,38 @@
+{
+  "name": "campus-remote-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CampusStream low-latency campus remote desktop",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build:native": "C:\\mingw64\\bin\\g++.exe -shared -O2 -D_WIN32_WINNT=0x0601 network/native/win_net_native.cpp -lws2_32 -liphlpapi -lole32 -loleaut32 -o network/native/win_net_native.node",
+    "test": "node --test \"unit_tests/**/*.test.js\"",
+    "test:network": "node --test \"unit_tests/network/*.test.js\"",
+    "test:network:py": "python -m unittest discover -s unit_tests/network -p \"test_*.py\" -v",
+    "network:nics": "node network/nic_classifier.js --json",
+    "network:rendezvous": "node network/rendezvous.js",
+    "start:host": "node transport/host_daemon.js",
+    "host:daemon": "node transport/host_daemon.js",
+    "test:transport": "node --test \"unit_tests/transport/*.test.js\"",
+    "bench:latency": "node benchmarks/bench_latency.js",
+    "bench:bandwidth": "node benchmarks/bench_bandwidth.js",
+    "bench:presets": "node benchmarks/bench_presets.js",
+    "bench:all": "node benchmarks/bench_latency.js && node benchmarks/bench_bandwidth.js && node benchmarks/bench_presets.js",
+    "test:clients": "node --test --test-concurrency=1 \"unit_tests/clients/*.test.js\"",
+    "start:client": "node client-win/win_client.js",
+    "test:super-screen": "node --test --test-concurrency=1 \"unit_tests/super_screen/*.test.js\" && .venv\\Scripts\\python.exe -m pytest unit_tests/super_screen -v",
+    "test:tier5": "node --test --test-concurrency=1 unit_tests/tier5_adversarial/*.test.mjs unit_tests/tier5_adversarial/*.test.js && .venv\\Scripts\\python.exe -m pytest unit_tests/tier5_adversarial -rs -v",
+    "eval:superscreen": "node super-screen/evaluate_superscreen.js"
+  },
+  "dependencies": {
+    "node-forge": "^1.4.4",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
