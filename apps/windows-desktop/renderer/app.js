@@ -33,10 +33,18 @@ const btnHostResetSettings = document.getElementById('btn-host-reset-settings');
 const hostLogsEl = document.getElementById('host-logs');
 
 const HOST_SETTINGS_KEY = 'campusstream.desktop.hostSettings.v1';
+const systemAudio = api.platform === 'darwin' ? 'system' : 'wasapi';
+if (api.platform === 'darwin' && hostAudioSel) {
+  const option = hostAudioSel.querySelector('option[value="wasapi"]');
+  if (option) {
+    option.value = systemAudio;
+    option.textContent = '系统音频（默认）';
+  }
+}
 const DEFAULT_HOST_SETTINGS = Object.freeze({
   nic: 'auto',
   presetId: 'ultra',
-  audioSource: 'wasapi',
+  audioSource: systemAudio,
   allowLoopback: false,
   fps: 60,
   bitrateMbps: 25,
@@ -63,7 +71,7 @@ function loadHostSettings() {
     return {
       nic: String(p.nic || 'auto'),
       presetId: ['smooth', 'balanced', 'ultra', 'max', 'native'].includes(p.presetId) ? p.presetId : DEFAULT_HOST_SETTINGS.presetId,
-      audioSource: ['wasapi', 'off'].includes(p.audioSource) ? p.audioSource : DEFAULT_HOST_SETTINGS.audioSource,
+      audioSource: [systemAudio, 'off'].includes(p.audioSource) ? p.audioSource : DEFAULT_HOST_SETTINGS.audioSource,
       allowLoopback: Boolean(p.allowLoopback),
       fps: [30, 60, 90, 120].includes(Number(p.fps)) ? Number(p.fps) : DEFAULT_HOST_SETTINGS.fps,
       bitrateMbps: Number.isFinite(Number(p.bitrateMbps))

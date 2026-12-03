@@ -5,13 +5,14 @@ function hasHostRuntime(dir) {
   if (!dir) return false;
   return (
     fs.existsSync(path.join(dir, 'host-agent', 'agent.py')) &&
-    fs.existsSync(path.join(dir, 'vendor', 'ffmpeg', 'bin', 'ffmpeg.exe'))
+    (process.platform === 'darwin' || fs.existsSync(path.join(dir, 'vendor', 'ffmpeg', 'bin', 'ffmpeg.exe')))
   );
 }
 
 function hasVenvPython(dir) {
   if (!dir) return false;
-  return fs.existsSync(path.join(dir, '.venv', 'Scripts', 'python.exe'));
+  const executable = process.platform === 'darwin' ? ['bin', 'python'] : ['Scripts', 'python.exe'];
+  return fs.existsSync(path.join(dir, '.venv', ...executable));
 }
 
 function resolveCorePaths() {

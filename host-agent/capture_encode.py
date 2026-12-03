@@ -1,4 +1,4 @@
-"""FFmpeg ddagrab/testpattern capture, NVENC/CPU encoding, overlapped swap & Secure Desktop (F1.2-F1.6)."""
+"""Platform screen capture, low-latency encoding, overlapped swap & Secure Desktop."""
 
 from __future__ import annotations
 
@@ -16,12 +16,20 @@ import time
 from typing import Any, Callable
 
 from clock import qpc_us, sleep_until_us
-from display_win32 import get_display_by_id
 from ffmpeg_setup import require_ffmpeg_paths
-from input_win32 import ERROR_ACCESS_DENIED, get_input_desktop_name, is_pid_elevated
 from nal_parser import AccessUnitCleaner, NutStreamReader, ParsedAccessUnit
 from presets import StreamPreset, resolve_preset
 from test_pattern import TestPatternRing
+
+if sys.platform == "darwin":
+    from capture_darwin import avfoundation_input, macos_supports_cbr, videotoolbox_encoder
+    from display_darwin import get_display_by_id
+else:
+    from display_win32 import get_display_by_id
+    from input_win32 import ERROR_ACCESS_DENIED, get_input_desktop_name, is_pid_elevated
+
+DEFAULT_SOURCE = "avfoundation" if sys.platform == "darwin" else "ddagrab"
+HARDWARE_ENCODER = "videotoolbox" if sys.platform == "darwin" else "nvenc"
 
 _SECURE_DESKTOP_RE = re.compile(
     r"887a0026|DXGI_ERROR_ACCESS_LOST|AcquireNextFrame failed|Desktop duplication access denied",
@@ -34,6 +42,10 @@ _DUPLICATE_LIMIT_RE = re.compile(
 _SCALE_CUDA_ERR_RE = re.compile(r"scale_cuda|hwmap|Impossible to convert between", re.IGNORECASE)
 _NVENC_ERR_RE = re.compile(
     r"nvenc|nvcuda|OpenEncodeSessionEx|No capable devices|Cannot load|InitializeEncoder",
+    re.IGNORECASE,
+)
+_VIDEOTOOLBOX_ERR_RE = re.compile(
+    r"videotoolbox|VTCompression|kVT|Error initializing output stream",
     re.IGNORECASE,
 )
 
@@ -157,14 +169,14 @@ def build_ffmpeg_command(
     *,
     ffmpeg_exe: Path | str,
     preset: StreamPreset,
-    source: str = "ddagrab",
+    source: str = DEFAULT_SOURCE,
     output_idx: int = 0,
     src_width: int = 2560,
     src_height: int = 1440,
     use_cpu_encoder: bool = False,
     use_scale_cuda: bool = True,
 ) -> list[str]:
-    """Construct the low-latency FFmpeg command for ddagrab or testpattern -> NUT Annex-B."""
+    """Construct the low-latency FFmpeg capture-to-NUT command."""
     w, h, fps, kbps = preset.width, preset.height, preset.fps, preset.bitrate_kbps
     gop_seconds = max(1, min(5, int(getattr(preset, "gop_seconds", 3) or 3)))
     gop = max(30, fps * gop_seconds)
@@ -190,7 +202,9 @@ def build_ffmpeg_command(
             "-i", "pipe:0",
             "-pix_fmt", "yuv420p" if use_cpu_encoder else "nv12",
         ])
-    elif source == "ddagrab":
+    elif sys.platform == "darwin" and source == "avfoundation":
+        cmd.extend(avfoundation_input(output_idx, preset, cpu=use_cpu_encoder))
+    elif sys.platform != "darwin" and source == "ddagrab":
         needs_scale = (w != src_width) or (h != src_height)
         dda = f"ddagrab=output_idx={int(output_idx)}:framerate={fps}:draw_mouse=1:output_fmt=bgra:dup_frames=1"
         if not needs_scale and not use_cpu_encoder:
@@ -206,7 +220,7 @@ def build_ffmpeg_command(
                 cmd.extend(["-filter_threads", "4", "-filter_complex_threads", "4"])
             cmd.extend(["-filter_complex", fg])
     else:
-        raise ValueError(f"Unsupported capture source '{source}'; expected 'ddagrab' or 'testpattern'")
+        raise ValueError(f"Unsupported capture source '{source}'; expected '{DEFAULT_SOURCE}' or 'testpattern'")
 
     if use_cpu_encoder:
         cmd.extend([
@@ -225,6 +239,8 @@ def build_ffmpeg_command(
             "-maxrate", f"{kbps}k",
             "-bufsize", f"{buf_kbps}k",
         ])
+    elif sys.platform == "darwin":
+        cmd.extend(videotoolbox_encoder(preset, gop, supports_cbr=macos_supports_cbr()))
     else:
         is_vbr = (preset.rc or "cbr").strip().lower() == "vbr"
         cmd.extend([
@@ -506,7 +522,9 @@ class VideoCaptureEngine:
         self._on_status = on_status
         self._ffmpeg_exe = Path(ffmpeg_exe) if ffmpeg_exe else require_ffmpeg_paths()["ffmpeg"]
         self._display_resolver = display_resolver or get_display_by_id
-        self._desktop_probe_fn = desktop_probe_fn or get_input_desktop_name
+        if sys.platform != "darwin":
+            self._desktop_probe_fn = desktop_probe_fn or get_input_desktop_name
+            self._self_elevated, _, _ = is_pid_elevated(os.getpid())
 
         self._lock = threading.RLock()
         self._swap_op_lock = threading.Lock()
@@ -525,7 +543,7 @@ class VideoCaptureEngine:
         self._output_idx: int = 0
         self._src_width: int = 2560
         self._src_height: int = 1440
-        self._source: str = "ddagrab"
+        self._source: str = DEFAULT_SOURCE
         self._encoder_mode: str = "auto"  # "auto" | "nvenc" | "cpu"
         self._use_cpu_active: bool = False
         self._use_scale_cuda: bool = True
@@ -536,7 +554,6 @@ class VideoCaptureEngine:
         self._secure_desktop_active: bool = False
         self._monitor_thread: threading.Thread | None = None
         self._monitor_stop = threading.Event()
-        self._self_elevated, _, _ = is_pid_elevated(os.getpid())
 
     @property
     def is_streaming(self) -> bool:
@@ -551,7 +568,7 @@ class VideoCaptureEngine:
     @property
     def active_encoder_mode(self) -> str:
         with self._lock:
-            return "cpu" if self._use_cpu_active else "nvenc"
+            return "cpu" if self._use_cpu_active else HARDWARE_ENCODER
 
     def _emit_status(self, event_type: str, detail: dict[str, Any]) -> None:
         try:
@@ -675,7 +692,11 @@ class VideoCaptureEngine:
             not worker.use_cpu
             and worker.frames_emitted == 0
             and self._encoder_mode == "auto"
-            and (_NVENC_ERR_RE.search(err_text) or rc not in (0, None))
+            and (
+                (_VIDEOTOOLBOX_ERR_RE.search(err_text) is not None)
+                if sys.platform == "darwin"
+                else (_NVENC_ERR_RE.search(err_text) or rc not in (0, None))
+            )
         ):
             if self._source == "ddagrab" and self._use_scale_cuda and _SCALE_CUDA_ERR_RE.search(err_text):
                 with self._lock:
@@ -833,7 +854,11 @@ class VideoCaptureEngine:
                         reason=err_text.splitlines()[-1] if err_text else "ddagrab_access_denied"
                     )
                     return
-                if not cur_use_cpu and self._encoder_mode == "auto":
+                if (
+                    not cur_use_cpu
+                    and self._encoder_mode == "auto"
+                    and (sys.platform != "darwin" or _VIDEOTOOLBOX_ERR_RE.search(err_text) is not None)
+                ):
                     if self._source == "ddagrab" and self._use_scale_cuda and _SCALE_CUDA_ERR_RE.search(err_text):
                         with self._lock:
                             self._use_scale_cuda = False
@@ -876,25 +901,32 @@ class VideoCaptureEngine:
         nvenc_preset: str | None = None,
         fec_percent: int | None = None,
         encoder_mode: str = "auto",
-        source: str = "ddagrab",
+        source: str = DEFAULT_SOURCE,
     ) -> dict[str, Any]:
         self.stop_stream()
 
-        src = str(source or "ddagrab").lower()
-        if src not in ("ddagrab", "testpattern"):
-            raise ValueError(f"Unsupported capture source '{source}'; expected 'ddagrab' or 'testpattern'")
+        src = str(source or DEFAULT_SOURCE).lower()
+        if src not in (DEFAULT_SOURCE, "testpattern"):
+            raise ValueError(f"Unsupported capture source '{source}'; expected '{DEFAULT_SOURCE}' or 'testpattern'")
         mode = str(encoder_mode or "auto").lower()
-        if mode not in ("auto", "nvenc", "cpu"):
+        if mode not in ("auto", "nvenc", "cpu", HARDWARE_ENCODER):
             raise ValueError(f"Unsupported encoderMode '{encoder_mode}'")
 
         disp_rect: dict[str, int] | None = None
         output_idx = 0
         resolved_disp_id = display_id
-        if src == "ddagrab":
+        if src == DEFAULT_SOURCE:
             disp = self._display_resolver(display_id)
             resolved_disp_id = disp["id"]
             disp_rect = disp["rect"]
-            output_idx = int(disp.get("ddagrabOutputIdx") or 0)
+            if src == "avfoundation":
+                disp_rect = {
+                    "width": max(128, int(disp["pixelWidth"]) & ~1),
+                    "height": max(128, int(disp["pixelHeight"]) & ~1),
+                }
+                output_idx = int(disp["avfoundationScreenIndex"])
+            else:
+                output_idx = int(disp.get("ddagrabOutputIdx") or 0)
         else:
             try:
                 disp = self._display_resolver(display_id)
@@ -948,12 +980,13 @@ class VideoCaptureEngine:
                 self._secure_desktop_active = False
 
                 self._monitor_stop.clear()
-                self._monitor_thread = threading.Thread(
-                    target=self._monitor_loop,
-                    name="CaptureMonitor",
-                    daemon=True,
-                )
-                self._monitor_thread.start()
+                if sys.platform != "darwin":
+                    self._monitor_thread = threading.Thread(
+                        target=self._monitor_loop,
+                        name="CaptureMonitor",
+                        daemon=True,
+                    )
+                    self._monitor_thread.start()
 
             self._start_active_worker(preset, use_cpu=self._use_cpu_active, wait_first_frame_s=4.0)
             active_preset = self.active_preset or preset
@@ -1129,11 +1162,17 @@ class VideoCaptureEngine:
                 if self._source == "testpattern"
                 else None
             )
+            # Display ordinals can change after hot-plug. Resolve the selected
+            # display again before FFmpeg opens a second session for an IDR/swap.
+            output_idx = self._output_idx
+            if self._source == "avfoundation":
+                display = self._display_resolver(self._display_id)
+                output_idx = int(display["avfoundationScreenIndex"])
             cmd = build_ffmpeg_command(
                 ffmpeg_exe=self._ffmpeg_exe,
                 preset=target_preset,
                 source=self._source,
-                output_idx=self._output_idx,
+                output_idx=output_idx,
                 src_width=self._src_width,
                 src_height=self._src_height,
                 use_cpu_encoder=use_cpu,
@@ -1201,7 +1240,7 @@ class VideoCaptureEngine:
                             "preset": (cur_preset.to_dict() if cur_preset is not None else target_preset.to_dict()),
                         }
 
-                    if _DUPLICATE_LIMIT_RE.search(err_text) or self._source == "ddagrab":
+                    if _DUPLICATE_LIMIT_RE.search(err_text) or self._source in ("ddagrab", "avfoundation"):
                         with self._lock:
                             cur_active = self._active_worker
                             if cur_active is not None:

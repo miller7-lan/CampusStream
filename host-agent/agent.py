@@ -24,10 +24,16 @@ if _HOST_AGENT_DIR not in sys.path:
 
 from audio_capture import AudioCaptureEngine, AudioFrameEvent
 from capture_encode import VideoCaptureEngine, VideoFrameEvent
-from clipboard_win32 import ClipboardError, get_clipboard, set_clipboard
 from clock import qpc_us
-from display_win32 import get_display_by_id, list_displays
-from input_win32 import InputInjector, get_virtual_screen_rect
+if sys.platform == "darwin":
+    from clipboard_darwin import ClipboardError, get_clipboard, set_clipboard
+    from display_darwin import get_display_by_id, list_displays
+    from input_darwin import InputInjector, get_virtual_screen_rect
+    from tcc_darwin import read_permissions, request_permissions
+else:
+    from clipboard_win32 import ClipboardError, get_clipboard, set_clipboard
+    from display_win32 import get_display_by_id, list_displays
+    from input_win32 import InputInjector, get_virtual_screen_rect
 from presets import list_presets
 
 CRPC_MAGIC = b"CRPC"
@@ -245,6 +251,9 @@ class HostAgent:
             self.input_injector.heartbeat()
             return {"tsUs": qpc_us()}
 
+        if sys.platform == "darwin" and cmd == "get_permissions":
+            return read_permissions()
+
         if cmd == "list_displays":
             return {
                 "displays": list_displays(include_detached=bool(req.get("includeDetached", False))),
@@ -252,6 +261,15 @@ class HostAgent:
             }
 
         if cmd == "start_stream":
+            source = req.get("source", "avfoundation" if sys.platform == "darwin" else "ddagrab")
+            if sys.platform == "darwin":
+                permissions = read_permissions()
+                self._on_status("TCC_PERMISSIONS", permissions)
+                if source == "avfoundation" and not permissions["screenCapture"]:
+                    raise PermissionError(
+                        "Allow Screen Recording for the host in Privacy & Security, "
+                        "then reopen it to capture a display."
+                    )
             display_id = req.get("displayId")
             self._set_target_rect_for_display(display_id)
             started_watchdog = False
@@ -267,7 +285,7 @@ class HostAgent:
                         codec=req.get("audioCodec", "opus"),
                         frame_ms=int(req.get("audioFrameMs", 10)),
                         bitrate_bps=int(req.get("audioBitrateBps", 96_000)),
-                        source=req.get("audioSource", "wasapi"),
+                        source=req.get("audioSource", "system" if sys.platform == "darwin" else "wasapi"),
                         synthetic_freq_hz=float(req.get("syntheticFreqHz", 440.0)),
                     )
                 else:
@@ -286,7 +304,7 @@ class HostAgent:
                     nvenc_preset=req.get("nvencPreset"),
                     fec_percent=req.get("fecPercent"),
                     encoder_mode=req.get("encoderMode", "auto"),
-                    source=req.get("source", "ddagrab"),
+                    source=source,
                 )
                 return {"video": vid_res, "audio": audio_res}
             except Exception:
@@ -425,7 +443,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="CampusStream Host Agent (CRPC IPC)")
     parser.add_argument("--ipc-mode", choices=("stdio", "tcp"), default="stdio")
     parser.add_argument("--tcp-port", type=int, default=0, help="Loopback 127.0.0.1 TCP port")
+    if sys.platform == "darwin":
+        parser.add_argument("--request-permissions", action="store_true",
+                            help="Ask macOS for Screen Recording and input posting access, then exit")
     args = parser.parse_args(argv)
+    if sys.platform == "darwin" and args.request_permissions:
+        print(json.dumps(request_permissions()))
+        return 0
 
     if args.ipc_mode == "stdio":
         _configure_windows_stdio_binary()

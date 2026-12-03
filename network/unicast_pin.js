@@ -3,10 +3,12 @@ import { createRequire } from 'node:module';
 import net from 'node:net';
 import { Duplex } from 'node:stream';
 import { ipInCidr } from './nic_classifier.js';
+import { connectDarwinTcp, darwinRoute, darwinUdp, pinDarwinFd } from './darwin.js';
 
 const require = createRequire(import.meta.url);
 
 export const IP_UNICAST_IF = 31;
+export const IP_BOUND_IF = 25;
 export const IPPROTO_IP = 0;
 
 let cachedNative = null;
@@ -29,6 +31,7 @@ export function pinSocketToInterface(socketHandleOrFd, ifIndex, localIpv4 = null
     throw new Error('socketHandleOrFd must be a native Winsock SOCKET handle (number or BigInt)');
   }
 
+  if (process.platform === 'darwin') return pinDarwinFd(handle, ifIndex, localIpv4);
   const res = loadNativeAddon().pinSocketHandle(handle, ifIndex);
   if (!res.ok) {
     const err = new Error(
@@ -117,6 +120,7 @@ export class PinnedUdpSocket extends EventEmitter {
     if (!this._closed) {
       this._closed = true;
       this._native.udpClose(this._handle);
+      if (process.platform === 'darwin') this.socketHandle = -1;
       this.emit('close');
     }
     if (callback) queueMicrotask(callback);
@@ -133,7 +137,7 @@ export function createPinnedUdpSocket({ ifIndex, localIpv4, port = 0, reuseAddr 
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`port must be an integer between 0 and 65535, got ${port}`);
   }
-  const native = loadNativeAddon();
+  const native = process.platform === 'darwin' ? darwinUdp : loadNativeAddon();
   const info = native.createPinnedUdpSocket({
     ifIndex,
     localIp: localIpv4,
@@ -293,6 +297,9 @@ export async function connectPinnedTcp({ ifIndex, localIpv4, host, port, timeout
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`port must be an integer between 1 and 65535, got ${port}`);
   }
+  if (process.platform === 'darwin') {
+    return connectDarwinTcp({ ifIndex, localIpv4, host, port, timeoutMs });
+  }
   const native = loadNativeAddon();
   const info = await native.createPinnedTcpConnection({
     ifIndex,
@@ -311,7 +318,8 @@ export function getBestRoute(destIpv4, ifIndex = 0) {
   if (!Number.isInteger(ifIndex) || ifIndex < 0 || ifIndex > 0xffffffff) {
     throw new Error(`ifIndex must be an integer between 0 and 4294967295, got ${ifIndex}`);
   }
-  return loadNativeAddon().getBestRoute(destIpv4, ifIndex);
+  return process.platform === 'darwin' ? darwinRoute(destIpv4, ifIndex)
+    : loadNativeAddon().getBestRoute(destIpv4, ifIndex);
 }
 
 export function verifyCrossSubnetEgress({ ifIndex, localIpv4, destIpv4 }) {
@@ -338,6 +346,11 @@ export function verifyCrossSubnetEgress({ ifIndex, localIpv4, destIpv4 }) {
 }
 
 export function diagnosePublicFirewall({ ports = [48443, 48444], exePaths = [process.execPath] } = {}) {
+  if (process.platform === 'darwin') {
+    return { supported: false, publicProfileActive: false, firewallEnabled: false,
+      defaultInboundAction: 'unknown', matchedRules: [], missingPorts: [], missingExePaths: [],
+      remediationHint: null };
+  }
   const native = loadNativeAddon();
   const res = native.checkPublicFirewall({ ports, exePaths });
   const needsRule =

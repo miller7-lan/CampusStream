@@ -8,6 +8,7 @@ function subscribe(channel, handler) {
 }
 
 contextBridge.exposeInMainWorld('campusDesktop', {
+  platform: process.platform,
   getAppInfo: () => ipcRenderer.invoke('app:info'),
   copyText: (text) => ipcRenderer.invoke('app:copyText', String(text ?? '')),
 

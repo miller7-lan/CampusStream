@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { enumerateDarwinAdapters } from './darwin.js';
 import net from 'node:net';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,7 +21,7 @@ function loadNativeAddon() {
 }
 
 export const VIRTUAL_ADAPTER_REGEX =
-  /(atrust|sangfor|meta\s*tunnel|wintun|clash|mihomo|wireguard|openvpn|tap-windows|wintap|\btun\d*\b|zerotier|tailscale|easyconnect|vpn|proxy|hyper-v|vethernet|vmware|virtualbox|vbox|bluetooth|loopback|teredo|isatap|wi-fi direct)/i;
+  /(atrust|sangfor|meta\s*tunnel|wintun|clash|mihomo|wireguard|openvpn|tap-windows|wintap|\bu?tun\d*\b|zerotier|tailscale|easyconnect|vpn|proxy|hyper-v|vethernet|vmware|virtualbox|vbox|bluetooth|loopback|teredo|isatap|wi-fi direct)/i;
 
 export function ipToInt(ip) {
   if (typeof ip !== 'string' || !net.isIPv4(ip)) {
@@ -129,6 +130,7 @@ function normalizeAdapterAddresses(adapter) {
 }
 
 function defaultAdapterProvider() {
+  if (process.platform === 'darwin') return enumerateDarwinAdapters();
   return loadNativeAddon().enumerateAdapters();
 }
 

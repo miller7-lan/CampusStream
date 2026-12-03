@@ -5,15 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import queue
+import sys
 import threading
 import time
 from typing import Any, Callable
 
 import av
-import comtypes
 import numpy as np
-import pyaudiowpatch as pyaudio
-from pycaw.pycaw import AudioUtilities
+if sys.platform == "darwin":
+    from audio_darwin import SystemAudio
+elif sys.platform == "win32":
+    import comtypes
+    import pyaudiowpatch as pyaudio
+    from pycaw.pycaw import AudioUtilities
 
 from clock import qpc_us, sleep_until_us
 
@@ -210,7 +214,10 @@ class AudioCaptureEngine:
     ) -> None:
         self._on_frame = on_frame
         self._on_status = on_status
-        self._pyaudio_factory = pyaudio_factory or pyaudio.PyAudio
+        self._pyaudio_factory = pyaudio_factory
+        if sys.platform == "win32" and pyaudio_factory is None:
+            self._pyaudio_factory = pyaudio.PyAudio
+        self._system_audio = None
         self._endpoint_id_provider = endpoint_id_provider or default_endpoint_id
         self._opus_context_factory = opus_context_factory
 
@@ -506,21 +513,34 @@ class AudioCaptureEngine:
                     pass
             idx += 1
 
+    def _read_system_audio(self, capture, stop_event):
+        try:
+            capture.read(stop_event, self._pcm_queue, self._frame_ms)
+        except OSError as exc:
+            if not stop_event.is_set():
+                self._emit_status("AUDIO_DEVICE_UNAVAILABLE", {"reason": str(exc)})
+        finally:
+            with self._lock:
+                if self._stop_event is stop_event:
+                    self._running = False
+                stop_event.set()
+
     def start(
         self,
         *,
         codec: str = "opus",
         frame_ms: int = 10,
         bitrate_bps: int = 96_000,
-        source: str = "wasapi",
+        source: str | None = None,
         synthetic_freq_hz: float = 440.0,
         poll_interval_s: float = 0.1,
     ) -> dict[str, Any]:
         self.stop()
 
-        src = str(source or "wasapi").lower()
-        if src not in ("wasapi", "synthetic"):
-            raise ValueError(f"Unsupported audio source '{source}'; expected 'wasapi' or 'synthetic'")
+        system_source = "system" if sys.platform == "darwin" else "wasapi"
+        src = str(source or system_source).lower()
+        if src not in (system_source, "synthetic"):
+            raise ValueError(f"Unsupported audio source '{source}'; expected '{system_source}' or 'synthetic'")
 
         with self._lock:
             stop_event = threading.Event()
@@ -563,6 +583,23 @@ class AudioCaptureEngine:
                 with self._lock:
                     self._threads.append(t_wd)
                 t_wd.start()
+        elif src == "system":
+            try:
+                capture = SystemAudio()
+            except OSError as exc:
+                self.stop()
+                detail = {"source": src, "enabled": False, "reason": str(exc)}
+                self._emit_status("AUDIO_DEVICE_UNAVAILABLE", detail)
+                return {"ok": True, **detail}
+            with self._lock:
+                if stop_event.is_set():
+                    capture.close()
+                    return {"ok": True, "source": src, "enabled": False}
+                self._system_audio = capture
+                reader = threading.Thread(target=self._read_system_audio, args=(capture, stop_event),
+                                          name="ScreenCaptureKitAudio", daemon=True)
+                self._threads.append(reader)
+                reader.start()
         else:
             t_syn = threading.Thread(
                 target=self._synthetic_loop,
@@ -590,10 +627,15 @@ class AudioCaptureEngine:
             self._stop_event.set()
             threads = list(self._threads)
             self._threads = []
+            capture, self._system_audio = self._system_audio, None
 
+        if capture is not None:
+            capture.stop()
         self._close_wasapi_stream()
         for t in threads:
             if t.is_alive() and threading.current_thread() is not t:
                 t.join(timeout=1.0)
         self._close_wasapi_stream()
+        if capture is not None:
+            capture.close()
         return {"ok": True, "wasRunning": was_running}

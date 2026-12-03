@@ -1,4 +1,4 @@
-"""Winsock IP_UNICAST_IF (31) egress pinning & route diagnostics for Windows."""
+"""IPv4 egress pinning and route diagnostics for Windows and macOS."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import ctypes
 import ctypes.wintypes as wt
 import json
 import os
+import re
 import socket
 import struct
 import subprocess
@@ -13,6 +14,7 @@ import sys
 from typing import Any
 
 IP_UNICAST_IF = 31
+IP_BOUND_IF = 25  # Darwin <netinet/in.h>, not exposed by all supported Pythons.
 IPPROTO_IP = 0
 AF_INET = 2
 
@@ -89,6 +91,18 @@ def pin_socket_to_interface(
         raise ValueError(f"if_index must be a positive 32-bit integer, got {if_index!r}")
 
     fd = _extract_fd(sock_or_fd)
+    if sys.platform == "darwin":
+        # Duplicate borrowed descriptors so failures never close the caller's socket.
+        with socket.fromfd(fd, socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.IPPROTO_IP, IP_BOUND_IF, struct.pack("=I", if_index))
+            verified, = struct.unpack("=I", sock.getsockopt(socket.IPPROTO_IP, IP_BOUND_IF, 4))
+            if verified != if_index:
+                raise OSError(f"IP_BOUND_IF mismatch: expected {if_index}, got {verified}")
+            if bind_socket and local_ipv4 is not None and isinstance(sock_or_fd, socket.socket):
+                sock.bind((local_ipv4, port))
+                local_ipv4, port = sock.getsockname()[:2]
+        return {"ok": True, "ip_bound_if": IP_BOUND_IF, "if_index": if_index,
+                "verified_if_index": verified, "local_ipv4": local_ipv4, "local_port": port}
     ws2 = _get_ws2_32()
 
     # IP_UNICAST_IF expects network byte order in setsockopt
@@ -193,6 +207,39 @@ def _unpack_sockaddr_inet_ipv4(raw_bytes: bytes) -> str:
 
 def get_best_route_ipv4(dest_ipv4: str, if_index: int = 0) -> dict[str, Any]:
     """Query Windows GetBestRoute2 for `dest_ipv4`, optionally pinned to `if_index`."""
+    if sys.platform == "darwin":
+        socket.inet_pton(socket.AF_INET, dest_ipv4)
+        failure = {"status": 1, "if_index": 0, "src_ip": "", "next_hop": "", "metric": 0}
+        try:
+            scope = ["-ifscope", socket.if_indextoname(if_index)] if if_index else []
+            result = subprocess.run(
+                ["/sbin/route", "-n", "get", "-inet", *scope, dest_ipv4],
+                capture_output=True, text=True, timeout=2, check=True,
+            )
+            interface = re.search(r"^\s*interface:\s*(\S+)", result.stdout, re.MULTILINE)
+            if not interface:
+                return failure
+            actual_index = socket.if_nametoindex(interface.group(1))
+            if if_index and actual_index != if_index:
+                return failure
+            gateway = re.search(r"^\s*gateway:\s*(\S+)", result.stdout, re.MULTILINE)
+            next_hop = ""
+            if gateway:
+                cand = gateway.group(1)
+                try:
+                    socket.inet_pton(socket.AF_INET, cand)
+                    next_hop = cand
+                except OSError:
+                    next_hop = ""
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                if if_index:
+                    pin_socket_to_interface(probe, if_index, bind_socket=False)
+                probe.connect((dest_ipv4, 9))
+                src = probe.getsockname()[0]
+            return {"status": 0, "if_index": actual_index, "src_ip": src,
+                    "next_hop": next_hop, "metric": 0}
+        except (OSError, subprocess.SubprocessError):
+            return failure
     iphlpapi = _get_iphlpapi()
     dst_buf = _pack_sockaddr_inet_ipv4(dest_ipv4)
     best_row = ctypes.create_string_buffer(104)  # sizeof(MIB_IPFORWARD_ROW2) == 104

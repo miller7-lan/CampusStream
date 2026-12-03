@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.request
 import zipfile
@@ -35,19 +37,36 @@ def resolve_ffmpeg_paths(project_root: Path | str | None = None) -> dict[str, Pa
     root = Path(project_root) if project_root is not None else default_project_root()
     vendor_dir = root / "vendor" / "ffmpeg"
     bin_dir = vendor_dir / "bin"
-    return {
+    paths = {
         "project_root": root,
         "vendor_dir": vendor_dir,
         "bin_dir": bin_dir,
         "ffmpeg": bin_dir / "ffmpeg.exe",
         "ffprobe": bin_dir / "ffprobe.exe",
     }
+    if sys.platform == "darwin":
+        for name in ("ffmpeg", "ffprobe"):
+            bundled = bin_dir / name
+            paths[name] = bundled
+            if not bundled.is_file() or not os.access(bundled, os.X_OK):
+                installed = shutil.which(name)
+                if installed:
+                    paths[name] = Path(installed)
+    return paths
 
 
 def require_ffmpeg_paths(project_root: Path | str | None = None) -> dict[str, Path]:
     paths = resolve_ffmpeg_paths(project_root)
-    missing = [str(paths[k]) for k in ("ffmpeg", "ffprobe") if not paths[k].is_file()]
+    missing = [
+        str(paths[k]) for k in ("ffmpeg", "ffprobe")
+        if not paths[k].is_file() or (sys.platform == "darwin" and not os.access(paths[k], os.X_OK))
+    ]
     if missing:
+        if sys.platform == "darwin":
+            raise FileNotFoundError(
+                f"Missing {missing}. Install a macOS FFmpeg with AVFoundation and VideoToolbox "
+                "in vendor/ffmpeg/bin/ or on PATH."
+            )
         raise FileNotFoundError(
             f"Portable FFmpeg binaries missing: {missing}. "
             "Run 'uv run python host-agent/ffmpeg_setup.py' to install into vendor/ffmpeg/."
@@ -157,6 +176,8 @@ def setup_ffmpeg(
     force: bool = False,
     allow_winget_fallback: bool = True,
 ) -> dict[str, Path]:
+    if sys.platform == "darwin":
+        return require_ffmpeg_paths(project_root)
     paths = resolve_ffmpeg_paths(project_root)
     if not force and paths["ffmpeg"].is_file() and paths["ffprobe"].is_file():
         return paths
@@ -214,7 +235,10 @@ def main(argv: list[str] | None = None) -> int:
         force=args.force,
         allow_winget_fallback=not args.no_winget_fallback,
     )
-    print(f"Installed portable FFmpeg: {paths['ffmpeg']}")
+    if sys.platform == "darwin":
+        print(f"Using macOS FFmpeg: {paths['ffmpeg']}")
+    else:
+        print(f"Installed portable FFmpeg: {paths['ffmpeg']}")
     return 0
 
 

@@ -229,7 +229,9 @@ describe('nic_classifier', () => {
     );
   });
 
-  it('Live host read-only sanity check and --json CLI succeed without external probes', () => {
+  it('Live host read-only sanity check and --json CLI succeed without external probes', {
+    skip: !['win32', 'darwin'].includes(process.platform) && 'Live NIC enumeration requires Windows or macOS native backend',
+  }, () => {
     const valid = listValidCampusNics();
     const rejected = listRejectedNics();
     assert.ok(Array.isArray(valid));

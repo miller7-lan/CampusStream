@@ -18,7 +18,9 @@ const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..');
 
 function resolvePythonLaunch(repoRoot, ipcMode, tcpPort = 0) {
   const agentScript = path.join(repoRoot, 'host-agent', 'agent.py');
-  const venvPython = path.join(repoRoot, '.venv', 'Scripts', 'python.exe');
+  const venvPython = process.platform === 'darwin'
+    ? path.join(repoRoot, '.venv', 'bin', 'python')
+    : path.join(repoRoot, '.venv', 'Scripts', 'python.exe');
   const ipcArgs =
     ipcMode === 'tcp'
       ? [agentScript, '--ipc-mode', 'tcp', '--tcp-port', String(tcpPort)]
@@ -360,6 +362,10 @@ export class HostAgentBridge extends EventEmitter {
 
   listDisplays(includeDetached = false) {
     return this.sendCommand('list_displays', { includeDetached: Boolean(includeDetached) });
+  }
+
+  getPermissions() {
+    return this.sendCommand('get_permissions', {});
   }
 
   async startStream(options = {}) {

@@ -21,6 +21,7 @@ from network.unicast_pin import (  # noqa: E402
 )
 
 
+@unittest.skipUnless(sys.platform == "win32", "requires Winsock, GetBestRoute2 and Windows Firewall")
 class TestUnicastPinPython(unittest.TestCase):
     def test_ip_unicast_if_constant_is_31(self) -> None:
         self.assertEqual(IP_UNICAST_IF, 31)

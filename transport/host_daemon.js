@@ -195,6 +195,10 @@ function serveStaticFile(req, res, mount) {
   return true;
 }
 
+const defaultVideoSource = process.platform === 'darwin' ? 'avfoundation' : 'ddagrab';
+const defaultAudioSource = process.platform === 'darwin' ? 'system' : 'wasapi';
+const hardwareEncoder = process.platform === 'darwin' ? 'videotoolbox' : 'nvenc';
+
 function selectDaemonNics({
   nicSelector = 'auto',
   allowLoopback = false,
@@ -276,9 +280,9 @@ export function createHostDaemon(options = {}) {
   const nicSelector = options.nic || 'auto';
   const requestedHttpsPort = options.httpsPort !== undefined ? Number(options.httpsPort) : 48443;
   const requestedUdpPort = options.udpPort !== undefined ? Number(options.udpPort) : 48444;
-  const source = options.source || 'ddagrab';
+  const source = options.source || defaultVideoSource;
   const encoderMode = options.encoderMode || 'auto';
-  const audioSource = options.audioSource || 'wasapi';
+  const audioSource = options.audioSource || defaultAudioSource;
   const defaultPresetId = options.presetId || 'balanced';
   const defaultCodec = options.codec || undefined;
   const defaultWidth = options.width !== undefined ? Number(options.width) : undefined;
@@ -1573,9 +1577,9 @@ function parseCliArgs(argv) {
       opts.pin = pinVal;
     } else if (arg === '--pin-ttl-ms') opts.pinTtlMs = nextInt(arg, 0);
     else if (arg === '--session-ttl-ms') opts.sessionTtlMs = nextInt(arg, 1000);
-    else if (arg === '--source') opts.source = nextEnum(arg, ['ddagrab', 'testpattern']);
-    else if (arg === '--encoder-mode') opts.encoderMode = nextEnum(arg, ['auto', 'nvenc', 'cpu']);
-    else if (arg === '--audio-source') opts.audioSource = nextEnum(arg, ['wasapi', 'synthetic', 'off', 'none']);
+    else if (arg === '--source') opts.source = nextEnum(arg, [defaultVideoSource, 'testpattern']);
+    else if (arg === '--encoder-mode') opts.encoderMode = nextEnum(arg, ['auto', hardwareEncoder, 'cpu']);
+    else if (arg === '--audio-source') opts.audioSource = nextEnum(arg, [defaultAudioSource, 'synthetic', 'off', 'none']);
     else if (arg === '--codec') opts.codec = nextEnum(arg, ['h264', 'hevc', 'h264_nvenc', 'hevc_nvenc', 'libx264']);
     else if (arg === '--preset') opts.presetId = nextEnum(arg, ['smooth', 'balanced', 'ultra', 'max', 'custom']);
     else if (arg === '--width') opts.width = nextInt(arg, 128, 7680);
@@ -1620,8 +1624,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   if (cliOpts.help) {
     console.log(
       'Usage: node transport/host_daemon.js [--nic <ifIndex|ip|auto>] [--allow-loopback] ' +
-        '[--https-port 48443] [--udp-port 48444] [--pin <pin>] [--pin-ttl-ms <ms>] [--source ddagrab|testpattern] ' +
-        '[--encoder-mode auto|nvenc|cpu] [--audio-source wasapi|synthetic|off] ' +
+        `[--https-port 48443] [--udp-port 48444] [--pin <pin>] [--pin-ttl-ms <ms>] [--source ${defaultVideoSource}|testpattern] ` +
+        `[--encoder-mode auto|${hardwareEncoder}|cpu] [--audio-source ${defaultAudioSource}|synthetic|off] ` +
         '[--cert-dir <dir>] [--rendezvous-url <url>] [--no-mdns] [--ipc-mode stdio|tcp] [--json-ready]'
     );
     process.exit(0);

@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "CampusStream host capture, encoding, audio, and input engine"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "PyAudioWPatch>=0.2.12.9",
+    "PyAudioWPatch>=0.2.12.9; sys_platform == 'win32'",
     "av>=19.0.2",
     "numpy>=2.0.0",
-    "pycaw>=20240210",
-    "comtypes>=1.4.8",
+    "pycaw>=20240210; sys_platform == 'win32'",
+    "comtypes>=1.4.8; sys_platform == 'win32'",
+    "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
     "psutil>=5.9.0",
 ]
 

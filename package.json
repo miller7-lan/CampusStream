@@ -8,7 +8,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "build:native": "C:\\mingw64\\bin\\g++.exe -shared -O2 -D_WIN32_WINNT=0x0601 network/native/win_net_native.cpp -lws2_32 -liphlpapi -lole32 -loleaut32 -o network/native/win_net_native.node",
+    "build:native": "node scripts/build-native.cjs",
     "test": "node --test \"unit_tests/**/*.test.js\"",
     "test:network": "node --test \"unit_tests/network/*.test.js\"",
     "test:network:py": "python -m unittest discover -s unit_tests/network -p \"test_*.py\" -v",

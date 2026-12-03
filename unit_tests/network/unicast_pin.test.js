@@ -24,9 +24,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const execFileAsync = promisify(execFile);
 const UNICAST_PIN_URL = pathToFileURL(path.resolve(__dirname, '../../network/unicast_pin.js')).href;
 const require = createRequire(import.meta.url);
-const native = require(path.resolve(__dirname, '../../network/native/win_net_native.node'));
+const native = process.platform === 'win32' ? require(path.resolve(__dirname, '../../network/native/win_net_native.node')) : null;
 
-describe('unicast_pin (Node.js native Winsock IP_UNICAST_IF)', () => {
+describe('unicast_pin (Node.js native Winsock IP_UNICAST_IF)', {
+  skip: process.platform !== 'win32' && 'Requires Winsock, GetBestRoute2 and Windows Firewall',
+}, () => {
   it('IP_UNICAST_IF constant is 31 and native addon exports 31', () => {
     assert.equal(IP_UNICAST_IF, 31);
     assert.equal(native.IP_UNICAST_IF, 31);
