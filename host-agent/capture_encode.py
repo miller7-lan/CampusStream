@@ -850,7 +850,7 @@ class VideoCaptureEngine:
         preset: StreamPreset,
         *,
         use_cpu: bool,
-        wait_first_frame_s: float = 3.0,
+        wait_first_frame_s: float = 6.0,
     ) -> None:
         cur_preset = preset
         cur_use_cpu = use_cpu
@@ -1150,7 +1150,7 @@ class VideoCaptureEngine:
             target = self._preset
         return self._perform_overlapped_swap(target)
 
-    def _perform_overlapped_swap(self, target_preset: StreamPreset, wait_s: float = 2.5) -> dict[str, Any]:
+    def _perform_overlapped_swap(self, target_preset: StreamPreset, wait_s: float = 6.0) -> dict[str, Any]:
         with self._swap_op_lock:
             with self._lock:
                 if self._stopping or not self._streaming:

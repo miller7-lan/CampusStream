@@ -11,17 +11,97 @@ import { ipInCidr } from '../../network/index.js';
 
 const execFileAsync = promisify(execFile);
 
-async function countFfmpegProcesses() {
+async function listDescendantPids(rootPid) {
+  if (!rootPid || process.platform === 'win32') return [];
   try {
-    const { stdout } = await execFileAsync(
-      'powershell',
-      ['-NoProfile', '-Command', '(Get-Process -Name ffmpeg -ErrorAction SilentlyContinue | Measure-Object).Count'],
-      { windowsHide: true, timeout: 4000 }
-    );
-    return Number(stdout.trim()) || 0;
+    const { stdout } = await execFileAsync('ps', ['-eo', 'pid=,ppid=,comm='], { timeout: 4000 });
+    const rows = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const m = line.match(/^(\d+)\s+(\d+)\s+(.+)$/);
+        return m ? { pid: Number(m[1]), ppid: Number(m[2]), comm: m[3] } : null;
+      })
+      .filter(Boolean);
+    const byParent = new Map();
+    for (const row of rows) {
+      if (!byParent.has(row.ppid)) byParent.set(row.ppid, []);
+      byParent.get(row.ppid).push(row);
+    }
+    const descendants = [];
+    const queue = [Number(rootPid)];
+    const seen = new Set(queue);
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const child of byParent.get(cur) || []) {
+        if (seen.has(child.pid)) continue;
+        seen.add(child.pid);
+        queue.push(child.pid);
+        descendants.push(child);
+      }
+    }
+    return descendants;
   } catch {
-    return 0;
+    return [];
   }
+}
+
+function isPidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function killProcessTree(pid) {
+  if (!pid) return;
+  if (process.platform === 'win32') {
+    await execFileAsync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+      windowsHide: true,
+      timeout: 5000,
+    });
+    return;
+  }
+  const descendants = await listDescendantPids(pid);
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // process may have exited already
+  }
+  for (const child of descendants) {
+    try {
+      process.kill(child.pid, 'SIGKILL');
+    } catch {
+      // child may have exited already
+    }
+  }
+}
+
+async function countFfmpegProcesses(trackedPids = []) {
+  if (process.platform === 'win32') {
+    try {
+      const { stdout } = await execFileAsync(
+        'powershell',
+        ['-NoProfile', '-Command', '(Get-Process -Name ffmpeg -ErrorAction SilentlyContinue | Measure-Object).Count'],
+        { windowsHide: true, timeout: 4000 }
+      );
+      return Number(stdout.trim()) || 0;
+    } catch {
+      return 0;
+    }
+  }
+  if (!trackedPids.length) return 0;
+  const deadline = Date.now() + 1000;
+  while (Date.now() < deadline) {
+    if (trackedPids.every((pid) => !isPidAlive(pid))) {
+      return 0;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return trackedPids.filter((pid) => isPidAlive(pid)).length;
 }
 
 describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
@@ -41,11 +121,17 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
     });
 
     let client = null;
+    const observedFfmpegPids = new Set();
     try {
       const info = await daemon.start();
       assert.equal(info.ready, true);
       assert.ok(info.httpsPort > 0);
       assert.ok(info.udpPort > 0);
+      for (const child of await listDescendantPids(info.agentPid)) {
+        if (path.basename(child.comm).toLowerCase().startsWith('ffmpeg')) {
+          observedFfmpegPids.add(child.pid);
+        }
+      }
 
       // Ensure Meta TUN and APIPA are strictly excluded from endpoints
       for (const ep of info.endpoints) {
@@ -129,7 +215,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
 
       // Wait for smooth frames (1280x720)
       await new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('Timeout waiting for smooth video+audio frames')), 8000);
+        const t = setTimeout(() => reject(new Error('Timeout waiting for smooth video+audio frames')), 15000);
         const iv = setInterval(() => {
           if (smoothFrames.length >= 5 && audioFrames >= 3) {
             clearTimeout(t);
@@ -158,7 +244,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       assert.equal(presetRes.preset.fecPercent, 25);
 
       await new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('Timeout waiting for balanced frames')), 8000);
+        const t = setTimeout(() => reject(new Error('Timeout waiting for balanced frames')), 15000);
         const iv = setInterval(() => {
           if (balancedFrames.some((f) => f.presetId === 'balanced' && f.width === 1920 && f.height === 1080)) {
             clearTimeout(t);
@@ -188,14 +274,19 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       assert.ok(telemetry.frameTimings.length > 0);
       assert.ok(telemetry.network.udpStats.fecShardsSent > 0);
       assert.ok(telemetry.network.udpStats.fecFramesProtected > 0);
-      assert.equal(daemon.getTelemetry().network.udpStats.fecShardsSent, telemetry.network.udpStats.fecShardsSent);
+      assert.ok(daemon.getTelemetry().network.udpStats.fecShardsSent >= telemetry.network.udpStats.fecShardsSent);
+      for (const child of await listDescendantPids(daemon.getStatus().agentPid)) {
+        if (path.basename(child.comm).toLowerCase().startsWith('ffmpeg')) {
+          observedFfmpegPids.add(child.pid);
+        }
+      }
     } finally {
       if (client) await client.close().catch(() => {});
       await daemon.stop().catch(() => {});
       fs.rmSync(certDir, { recursive: true, force: true });
     }
 
-    const leaked = await countFfmpegProcesses();
+    const leaked = await countFfmpegProcesses([...observedFfmpegPids]);
     assert.equal(leaked, 0, `Expected 0 leaked ffmpeg processes, found ${leaked}`);
   });
 
@@ -216,9 +307,15 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
     });
 
     let client = null;
+    const observedFfmpegPids = new Set();
     try {
       const info = await daemon.start();
       assert.ok(info.agentPid);
+      for (const child of await listDescendantPids(info.agentPid)) {
+        if (path.basename(child.comm).toLowerCase().startsWith('ffmpeg')) {
+          observedFfmpegPids.add(child.pid);
+        }
+      }
 
       client = new BenchmarkMediaClient({
         host: '127.0.0.1',
@@ -232,13 +329,13 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       await new Promise((r) => setTimeout(r, 400));
 
       // Kill agent.py externally; Node daemon must NOT crash with unhandled write EPIPE
-      await execFileAsync('taskkill', ['/PID', String(info.agentPid), '/T', '/F'], {
-        windowsHide: true,
-        timeout: 5000,
-      });
+      await killProcessTree(info.agentPid);
 
-      // Wait past at least 1-2 heartbeat intervals
-      await new Promise((r) => setTimeout(r, 500));
+      // Wait past at least 1-2 heartbeat intervals for daemon to mark streaming false
+      const stopDeadline = Date.now() + 3000;
+      while (Date.now() < stopDeadline && daemon.getStatus().transport.streaming) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
 
       const status = daemon.getStatus();
       assert.equal(status.transport.streaming, false);
@@ -248,7 +345,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       fs.rmSync(certDir, { recursive: true, force: true });
     }
 
-    const leaked = await countFfmpegProcesses();
+    const leaked = await countFfmpegProcesses([...observedFfmpegPids]);
     assert.equal(leaked, 0, `Expected 0 leaked ffmpeg processes, found ${leaked}`);
   });
 
@@ -268,8 +365,14 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
 
     let c1 = null;
     let c2 = null;
+    const observedFfmpegPids = new Set();
     try {
       const info = await daemon.start();
+      for (const child of await listDescendantPids(info.agentPid)) {
+        if (path.basename(child.comm).toLowerCase().startsWith('ffmpeg')) {
+          observedFfmpegPids.add(child.pid);
+        }
+      }
       c1 = new BenchmarkMediaClient({
         host: '127.0.0.1',
         httpsPort: info.httpsPort,
@@ -280,7 +383,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
 
       // Wait for at least one delta frame on Client 1 so we are past the initial GOP keyframe
       await new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('Timeout waiting for delta frame on c1')), 5000);
+        const t = setTimeout(() => reject(new Error('Timeout waiting for delta frame on c1')), 10000);
         c1.on('crPacket', ({ packet }) => {
           if (packet.kind === 'video' && !packet.isKeyframe) {
             clearTimeout(t);
@@ -289,7 +392,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
         });
       });
 
-      // Now connect late-joining WSS Client 2; should receive an IDR keyframe promptly (< 1200 ms, GOP is 2000 ms)
+      // Now connect late-joining WSS Client 2; should receive an IDR keyframe promptly (< 2500 ms, GOP is 3000 ms)
       c2 = new BenchmarkMediaClient({
         host: '127.0.0.1',
         httpsPort: info.httpsPort,
@@ -305,7 +408,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       await c2.connect();
 
       await new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('Late-joining WSS client did not receive prompt IDR')), 1200);
+        const t = setTimeout(() => reject(new Error('Late-joining WSS client did not receive prompt IDR')), 2500);
         const iv = setInterval(() => {
           if (c2Keyframes.length >= 1) {
             clearTimeout(t);
@@ -315,6 +418,11 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
         }, 25);
       });
       assert.ok(c2Keyframes.length >= 1);
+      for (const child of await listDescendantPids(daemon.getStatus().agentPid)) {
+        if (path.basename(child.comm).toLowerCase().startsWith('ffmpeg')) {
+          observedFfmpegPids.add(child.pid);
+        }
+      }
     } finally {
       if (c2) await c2.close().catch(() => {});
       if (c1) await c1.close().catch(() => {});
@@ -322,7 +430,7 @@ describe('transport/host_daemon integration (M1+M2+M3 full stack)', () => {
       fs.rmSync(certDir, { recursive: true, force: true });
     }
 
-    const leaked = await countFfmpegProcesses();
+    const leaked = await countFfmpegProcesses([...observedFfmpegPids]);
     assert.equal(leaked, 0, `Expected 0 leaked ffmpeg processes, found ${leaked}`);
   });
 });

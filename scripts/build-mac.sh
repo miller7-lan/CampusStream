@@ -192,11 +192,11 @@ if [[ "${CAMPUS_MAC_NO_SANDBOX:-0}" == "1" ]]; then
 fi
 echo "Running smoke test from mounted DMG..."
 env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$HOME" \
-  "$APP_EXE" "${APP_ARGS[@]}" --smoke-test
+  "$APP_EXE" ${APP_ARGS[@]+"${APP_ARGS[@]}"} --smoke-test
 
 echo "Verifying GUI launch from mounted DMG..."
 env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$HOME" \
-  "$APP_EXE" "${APP_ARGS[@]}" >/dev/null 2>&1 &
+  "$APP_EXE" ${APP_ARGS[@]+"${APP_ARGS[@]}"} >/dev/null 2>&1 &
 APP_PID=$!
 sleep 4
 if ! kill -0 "$APP_PID" >/dev/null 2>&1; then

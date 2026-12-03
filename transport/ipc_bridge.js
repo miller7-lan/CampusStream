@@ -73,8 +73,8 @@ export class HostAgentBridge extends EventEmitter {
     env = process.env,
     commandOverride = null,
     argsOverride = null,
-    startupTimeoutMs = 10_000,
-    rpcTimeoutMs = 10_000,
+    startupTimeoutMs = 20_000,
+    rpcTimeoutMs = 20_000,
     heartbeatIntervalMs = 300,
   } = {}) {
     super();

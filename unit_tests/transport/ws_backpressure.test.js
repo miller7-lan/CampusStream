@@ -311,14 +311,20 @@ describe('transport/ws_media & auth (TCP_NODELAY, queue-depth=1 stale-frame drop
       await new Promise((r) => ws.once('open', r));
       const messages = [];
       ws.on('message', (d) => messages.push(JSON.parse(d.toString('utf8'))));
+      const waitForMessages = async (count, timeoutMs = 2000) => {
+        const deadline = Date.now() + timeoutMs;
+        while (messages.length < count && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      };
 
       ws.send(JSON.stringify({ type: 'set_preset', presetId: 'max' }));
-      await new Promise((r) => setTimeout(r, 80));
-      assert.equal(messages[0].code, 'ERR_UNAUTHENTICATED');
+      await waitForMessages(1);
+      assert.equal(messages[0]?.code, 'ERR_UNAUTHENTICATED');
 
       ws.send(JSON.stringify({ type: 'auth', pin: '654321' }));
-      await new Promise((r) => setTimeout(r, 80));
-      assert.equal(messages[1].type, 'auth_ok');
+      await waitForMessages(2);
+      assert.equal(messages[1]?.type, 'auth_ok');
     } finally {
       ws.close();
       await hub.close();

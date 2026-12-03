@@ -1,6 +1,6 @@
 [project]
 name = "campus-remote-desktop"
-version = "0.1.0"
+version = "1.5.0"
 description = "CampusStream host capture, encoding, audio, and input engine"
 requires-python = ">=3.12,<3.14"
 dependencies = [
