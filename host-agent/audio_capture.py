@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from pathlib import Path
 import queue
 import sys
 import threading
@@ -513,12 +514,35 @@ class AudioCaptureEngine:
                     pass
             idx += 1
 
+    def _emit_system_audio_unavailable(self, exc: OSError, source: str = "system") -> dict[str, Any]:
+        detail: dict[str, Any] = {"source": source, "enabled": False, "reason": str(exc)}
+        binary_path = getattr(exc, "binary_path", None)
+        stderr_text = getattr(exc, "stderr_text", None)
+        permission = getattr(exc, "permission", None)
+        if binary_path:
+            detail["binaryPath"] = binary_path
+        if stderr_text:
+            detail["stderr"] = stderr_text
+        if permission:
+            detail["permission"] = permission
+        if isinstance(exc, PermissionError) and sys.platform == "darwin":
+            from tcc_darwin import build_tcc_status_payload
+            denied = [{
+                "role": "systemAudio",
+                "path": binary_path or str(Path(__file__).resolve().parent / "native" / "system_audio"),
+                "permission": permission or "screenCapture",
+                "reason": stderr_text or str(exc),
+            }]
+            self._emit_status("TCC_PERMISSIONS", build_tcc_status_payload(denied_binaries=denied))
+        self._emit_status("AUDIO_DEVICE_UNAVAILABLE", detail)
+        return detail
+
     def _read_system_audio(self, capture, stop_event):
         try:
             capture.read(stop_event, self._pcm_queue, self._frame_ms)
         except OSError as exc:
             if not stop_event.is_set():
-                self._emit_status("AUDIO_DEVICE_UNAVAILABLE", {"reason": str(exc)})
+                self._emit_system_audio_unavailable(exc, source="system")
         finally:
             with self._lock:
                 if self._stop_event is stop_event:
@@ -588,8 +612,7 @@ class AudioCaptureEngine:
                 capture = SystemAudio()
             except OSError as exc:
                 self.stop()
-                detail = {"source": src, "enabled": False, "reason": str(exc)}
-                self._emit_status("AUDIO_DEVICE_UNAVAILABLE", detail)
+                detail = self._emit_system_audio_unavailable(exc, source=src)
                 return {"ok": True, **detail}
             with self._lock:
                 if stop_event.is_set():

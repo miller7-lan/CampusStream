@@ -60,6 +60,8 @@
           </div>
         </header>
 
+        <div class="firewall-tip" id="host-tcc-banner" hidden></div>
+
         <div class="grid-2">
           <div class="card">
             <div class="card-title">配对连接信息</div>
@@ -221,11 +223,15 @@
         </header>
 
         <div class="card">
-          <div class="card-title">快速连接</div>
+          <div class="card-title-row">
+            <span class="card-title">快速连接</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-mdns-discover">扫描局域网设备 (mDNS)</button>
+          </div>
           <div class="uri-row">
             <input type="text" id="conn-uri" class="input mono" placeholder="可选：粘贴 campusrdp://v1/... 配对链接自动填充" />
             <button type="button" class="btn btn-secondary" id="btn-parse-uri">解析填充</button>
           </div>
+          <div id="mdns-hosts-list" class="devices-list" style="margin-top: 10px;" hidden></div>
 
           <div class="form-grid-4" style="margin-top: 14px;">
             <label class="field">

@@ -43,10 +43,18 @@ export class AudioPlayer {
         return false;
       }
 
-      this.ctx = new AudioCtx({
-        sampleRate: 48000,
-        latencyHint: 'interactive',
-      });
+      try {
+        this.ctx = new AudioCtx({
+          sampleRate: 48000,
+          latencyHint: 'interactive',
+        });
+      } catch {
+        try {
+          this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+        } catch {
+          this.ctx = new AudioCtx();
+        }
+      }
       this.gainNode = this.ctx.createGain();
       this.gainNode.gain.value = this.muted ? 0 : this.volume;
       this.gainNode.connect(this.ctx.destination);
@@ -165,9 +173,18 @@ export class AudioPlayer {
     this.stats.decodedChunks += 1;
 
     if (this.workletNode && !this.usingFallback) {
+      let outL = left;
+      let outR = right;
+      const targetSr = Number(this.ctx.sampleRate || 0);
+      const srcSr = Number(sampleRate || 48000);
+      if (targetSr > 0 && srcSr > 0 && targetSr !== srcSr) {
+        const resampled = resamplePlanar(left, right, srcSr, targetSr);
+        outL = resampled.left;
+        outR = resampled.right;
+      }
       this.workletNode.port.postMessage(
-        { type: 'samples', left, right },
-        [left.buffer, right.buffer]
+        { type: 'samples', left: outL, right: outR },
+        [outL.buffer, outR.buffer]
       );
       return;
     }
@@ -341,4 +358,24 @@ export class AudioPlayer {
     this.workletNode = null;
     this.opusDecoder = null;
   }
+}
+
+export function resamplePlanar(left, right, srcRate, dstRate) {
+  const inLen = Math.min(left.length, right.length);
+  if (inLen === 0 || !srcRate || !dstRate || srcRate === dstRate) {
+    return { left, right };
+  }
+  const ratio = srcRate / dstRate;
+  const outLen = Math.max(1, Math.round((inLen * dstRate) / srcRate));
+  const outL = new Float32Array(outLen);
+  const outR = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i += 1) {
+    const srcPos = i * ratio;
+    const idx0 = Math.min(inLen - 1, Math.floor(srcPos));
+    const idx1 = Math.min(inLen - 1, idx0 + 1);
+    const frac = srcPos - idx0;
+    outL[i] = left[idx0] + (left[idx1] - left[idx0]) * frac;
+    outR[i] = right[idx0] + (right[idx1] - right[idx0]) * frac;
+  }
+  return { left: outL, right: outR };
 }

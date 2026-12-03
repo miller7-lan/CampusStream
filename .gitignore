@@ -30,6 +30,11 @@ __pycache__/
 vendor/
 tools/
 dist/
+network/native/darwin_net.node
+network/native/win_net_native.node
+host-agent/native/system_audio
+*.dmg
+SHA256SUMS.txt
 
 # Android / Gradle build outputs & local caches
 apps/android-client/.gradle/

@@ -21,7 +21,7 @@ def avfoundation_input(screen_index: int, preset: StreamPreset, *, cpu: bool) ->
     # The named screen instead uses its ordinal in CGGetActiveDisplayList.
     return [
         "-f", "avfoundation", "-framerate", str(preset.fps),
-        "-capture_cursor", "1", "-pixel_format", "bgra",
+        "-capture_cursor", "1", "-pixel_format", "nv12",
         "-i", f"Capture screen {screen_index}:none",
         "-vf", f"scale={preset.width}:{preset.height}:flags=bilinear",
         "-r", str(preset.fps), "-pix_fmt", "yuv420p" if cpu else "nv12",

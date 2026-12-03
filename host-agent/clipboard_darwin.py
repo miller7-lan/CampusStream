@@ -42,7 +42,11 @@ def get_clipboard() -> dict:
 def set_clipboard(text: str) -> dict:
     size = _utf8_length(text)
     board, text_type = _pasteboard()
+    previous = board.stringForType_(text_type)
     board.clearContents()
     if not board.setString_forType_(text, text_type):
+        if previous is not None:
+            board.clearContents()
+            board.setString_forType_(previous, text_type)
         raise ClipboardError("ERR_CLIPBOARD_WRITE", "Failed to set pasteboard text")
     return {"ok": True, "seq": board.changeCount(), "byteLength": size}

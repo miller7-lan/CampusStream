@@ -29,7 +29,7 @@ html, body {
   overflow: hidden;
   background: #000;
   color: var(--text);
-  font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Microsoft YaHei UI", "Segoe UI", "PingFang SC", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
 }
 
 .win-stage {

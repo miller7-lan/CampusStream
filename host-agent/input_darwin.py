@@ -1,11 +1,13 @@
 """Quartz input injection for normalized mouse and Windows key messages."""
 
 import math
+import sys
 import threading
 import time
 
 from display_darwin import get_virtual_screen_rect
 from keycodes_darwin import mac_key_code
+from tcc_darwin import build_tcc_status_payload, format_permission_error
 
 _BUTTONS = ("left", "right", "middle", "x1", "x2")
 _MODIFIERS = {54: "Command", 55: "Command", 56: "Shift", 60: "Shift",
@@ -26,6 +28,15 @@ def _delta(cmd, name):
     return value
 
 
+def _scroll_lines(wheel: int) -> int:
+    if not wheel:
+        return 0
+    lines = round(wheel / 120)
+    if lines == 0:
+        lines = 1 if wheel > 0 else -1
+    return max(-(1 << 31), min((1 << 31) - 1, lines))
+
+
 class InputInjector:
     def __init__(self, *, target_rect_provider=None, status_callback=None,
                  watchdog_timeout_s=1.0, watchdog_poll_s=0.1):
@@ -33,7 +44,7 @@ class InputInjector:
         from AppKit import NSEvent
 
         self.q = Quartz
-        self.source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStatePrivate)
+        self.source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
         if self.source is None:
             raise RuntimeError("Could not create a Quartz event source")
         self._target_rect = target_rect_provider or get_virtual_screen_rect
@@ -51,7 +62,26 @@ class InputInjector:
 
     def _require_access(self):
         if not self.q.CGPreflightPostEventAccess():
-            raise PermissionError("Allow this host to post input events in Privacy & Security, then reopen it")
+            if self._status:
+                try:
+                    perms = {
+                        "screenCapture": bool(self.q.CGPreflightScreenCaptureAccess()),
+                        "postEvent": False,
+                    }
+                    self._status(
+                        "TCC_PERMISSIONS",
+                        build_tcc_status_payload(
+                            perms,
+                            denied_binaries=[{
+                                "role": "inputPosting",
+                                "path": sys.executable,
+                                "permission": "postEvent",
+                            }],
+                        ),
+                    )
+                except Exception:
+                    pass
+            raise PermissionError(format_permission_error("postEvent", binary_path=sys.executable))
 
     def _post(self, event, keys=None):
         if event is None:
@@ -145,6 +175,7 @@ class InputInjector:
                     move = True
             elif mode == "rel":
                 dx, dy = _delta(cmd, "dx"), _delta(cmd, "dy")
+                # Controller sends CSS pixels (same unit as Quartz display points).
                 point = (point[0] + dx, point[1] + dy)
                 delta = (dx, dy)
                 move = bool(dx or dy)
@@ -166,8 +197,13 @@ class InputInjector:
                     sent += 1
             if wheel_x or wheel_y:
                 event = self.q.CGEventCreateScrollWheelEvent2(
-                    self.source, self.q.kCGScrollEventUnitPixel, 2, wheel_y,
-                    min(-wheel_x, (1 << 31) - 1), 0)  # Quartz axis 2 is positive to the left
+                    self.source,
+                    self.q.kCGScrollEventUnitLine,
+                    2,
+                    _scroll_lines(wheel_y),
+                    _scroll_lines(-wheel_x),  # Quartz axis 2 is positive to the left
+                    0,
+                )
                 self._post(event)
                 sent += 1
         return {"ok": True, "sent": sent, "expected": sent, "winerr": 0}

@@ -45,13 +45,20 @@ def resolve_ffmpeg_paths(project_root: Path | str | None = None) -> dict[str, Pa
         "ffprobe": bin_dir / "ffprobe.exe",
     }
     if sys.platform == "darwin":
+        bundled_only = os.environ.get("CAMPUSSTREAM_BUNDLED_RUNTIME") == "1"
+        darwin_bin_dir = root / "vendor" / "ffmpeg-darwin" / "bin"
         for name in ("ffmpeg", "ffprobe"):
             bundled = bin_dir / name
-            paths[name] = bundled
-            if not bundled.is_file() or not os.access(bundled, os.X_OK):
+            staged = darwin_bin_dir / name
+            if bundled.is_file() and os.access(bundled, os.X_OK):
+                paths[name] = bundled
+            elif staged.is_file() and os.access(staged, os.X_OK):
+                paths[name] = staged
+            elif not bundled_only:
                 installed = shutil.which(name)
-                if installed:
-                    paths[name] = Path(installed)
+                paths[name] = Path(installed) if installed else bundled
+            else:
+                paths[name] = bundled
     return paths
 
 
@@ -65,7 +72,7 @@ def require_ffmpeg_paths(project_root: Path | str | None = None) -> dict[str, Pa
         if sys.platform == "darwin":
             raise FileNotFoundError(
                 f"Missing {missing}. Install a macOS FFmpeg with AVFoundation and VideoToolbox "
-                "in vendor/ffmpeg/bin/ or on PATH."
+                "in vendor/ffmpeg/bin/, vendor/ffmpeg-darwin/bin/, or on PATH."
             )
         raise FileNotFoundError(
             f"Portable FFmpeg binaries missing: {missing}. "

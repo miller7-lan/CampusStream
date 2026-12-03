@@ -2,6 +2,7 @@ import { StatsHud } from '/shared/hud.js';
 import { mapCodeToWin32 } from '/shared/ime_bridge.js';
 import { parsePairingInputBrowser } from '/shared/protocol_browser.js';
 import { StreamClient } from '/shared/stream_client.js';
+import { createDarwinWheelAccumulator } from '/shared/wheel_delta.js';
 
 const SETTINGS_STORAGE_KEY = 'campusstream.win.settings.v1';
 
@@ -99,6 +100,7 @@ const btnTopbarPin = document.querySelector('[data-testid="btn-topbar-pin"]');
 
 const connDot = document.querySelector('[data-testid="conn-dot"]');
 const transportPill = document.querySelector('[data-testid="transport-pill"]');
+const unicastPill = document.querySelector('[data-testid="unicast-pill"]');
 const nicSelect = document.querySelector('[data-testid="nic-select"]');
 const rejectedPill = document.querySelector('[data-testid="rejected-nics-pill"]');
 const btnPointerLock = document.querySelector('[data-testid="btn-pointer-lock"]');
@@ -166,6 +168,81 @@ let lastHoverExpandMs = 0;
 let bitrateApplyTimer = null;
 const pressedCodes = new Set();
 let toastTimer = null;
+const darwinWheelAccumulator = createDarwinWheelAccumulator();
+
+const MODIFIER_CODES = new Set([
+  'MetaLeft',
+  'MetaRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'ShiftLeft',
+  'ShiftRight',
+]);
+
+function isDarwinPlatform() {
+  if (bridgeStatus?.platform) {
+    return bridgeStatus.platform === 'darwin';
+  }
+  const uaPlat = navigator.userAgentData?.platform || '';
+  if (uaPlat) return /mac/i.test(uaPlat);
+  return /Mac|Darwin/i.test(navigator.platform || navigator.userAgent || '');
+}
+
+function syncTextToLocalClipboard(text) {
+  if (!text || typeof navigator === 'undefined') return;
+  try {
+    navigator.clipboard?.writeText?.(String(text))?.catch?.(() => {});
+  } catch {
+    // ignore permission or focus errors
+  }
+}
+
+function computeWheelDeltas(ev) {
+  return darwinWheelAccumulator.compute(ev, isDarwinPlatform());
+}
+
+function handleDarwinInputEditShortcut(ev) {
+  if (!isDarwinPlatform() || !ev.metaKey || ev.ctrlKey || ev.altKey) return false;
+  const active = document.activeElement;
+  if (!active || !['INPUT', 'TEXTAREA'].includes(active.tagName)) return false;
+  const code = String(ev.code || '');
+  if (code === 'KeyA') {
+    ev.preventDefault();
+    active.select?.();
+    return true;
+  }
+  if (code === 'KeyC' || code === 'KeyX') {
+    const start = active.selectionStart ?? 0;
+    const end = active.selectionEnd ?? 0;
+    const selected = String(active.value || '').slice(start, end);
+    if (selected) {
+      syncTextToLocalClipboard(selected);
+      if (code === 'KeyX' && !active.readOnly && !active.disabled) {
+        ev.preventDefault();
+        active.setRangeText?.('', start, end, 'start');
+        active.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    return true;
+  }
+  if (code === 'KeyV' && !active.readOnly && !active.disabled && navigator.clipboard?.readText) {
+    ev.preventDefault();
+    navigator.clipboard
+      .readText()
+      .then((text) => {
+        if (typeof text !== 'string') return;
+        const start = active.selectionStart ?? active.value.length;
+        const end = active.selectionEnd ?? active.value.length;
+        active.setRangeText?.(text, start, end, 'end');
+        active.dispatchEvent(new Event('input', { bubbles: true }));
+      })
+      .catch(() => {});
+    return true;
+  }
+  return false;
+}
 
 function showToast(msg, durationMs = 2600) {
   if (!toastEl) return;
@@ -405,6 +482,7 @@ const hud = new StatsHud(hudRoot, {
       hud.setClipboardText(text, msg);
       if (drawerClipboardText) drawerClipboardText.value = text;
       if (drawerClipboardMsg) drawerClipboardMsg.textContent = msg;
+      syncTextToLocalClipboard(text);
     } catch (err) {
       hud.setClipboardStatus(`Pull failed: ${err.message}`, true);
       if (drawerClipboardMsg) drawerClipboardMsg.textContent = `拉取失败: ${err.message}`;
@@ -497,6 +575,7 @@ const streamClient = new StreamClient({
     hud.setClipboardText(text, label);
     if (drawerClipboardText) drawerClipboardText.value = text;
     if (drawerClipboardMsg) drawerClipboardMsg.textContent = label;
+    syncTextToLocalClipboard(text);
   },
   onStatus: (msg) => {
     const code = msg.statusType || 'STATUS';
@@ -591,6 +670,9 @@ function updateTransportBadge(mode, ifIndex) {
 
 function populateNics(status) {
   bridgeStatus = status;
+  if (unicastPill) {
+    unicastPill.textContent = status.ifPinMode || (isDarwinPlatform() ? 'IP_BOUND_IF=25' : 'IP_UNICAST_IF=31');
+  }
   const nics = status.localNics || [];
   const selectedIf = status.selectedLocalNic?.ifIndex ?? null;
   nicSelect.innerHTML = '';
@@ -630,8 +712,8 @@ async function attachLocalWs() {
   const opts = {
     wsUrl,
     pin: bridgeStatus?.bridgeToken || 'bridge-local',
-    clientType: 'win',
-    clientName: 'CampusStream-Win-UI',
+    clientType: isDarwinPlatform() ? 'mac' : 'win',
+    clientName: isDarwinPlatform() ? 'CampusStream-Mac-UI' : 'CampusStream-Win-UI',
     mediaTransport: bridgeStatus?.activeTransport || 'udp',
     fecPercent: Number(settings.fecPercent),
     transportLabel: formatTransportLabel(
@@ -918,9 +1000,10 @@ canvas.addEventListener(
   (ev) => {
     if (!streamClient.authenticated) return;
     ev.preventDefault();
-    const wheelY = ev.deltaY ? Math.round(-Math.sign(ev.deltaY) * 120) : 0;
-    const wheelX = ev.deltaX ? Math.round(Math.sign(ev.deltaX) * 120) : 0;
-    streamClient.sendMouse({ mode: 'rel', dx: 0, dy: 0, wheelY, wheelX, buttons: currentButtonsMask });
+    const { wheelY, wheelX } = computeWheelDeltas(ev);
+    if (wheelY !== 0 || wheelX !== 0) {
+      streamClient.sendMouse({ mode: 'rel', dx: 0, dy: 0, wheelY, wheelX, buttons: currentButtonsMask });
+    }
   },
   { passive: false }
 );
@@ -939,6 +1022,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('keydown', (ev) => {
+  if (handleDarwinInputEditShortcut(ev)) return;
   if (connectDialog.open) return;
 
   if (drawerOpen && ev.code === 'Escape') {
@@ -971,18 +1055,42 @@ window.addEventListener('keydown', (ev) => {
   const mapped = mapCodeToWin32(ev.code);
   if (!mapped) return;
   ev.preventDefault();
+  if (isDarwinPlatform() && ev.code === 'CapsLock') {
+    streamClient.sendKey({ ...mapped, down: true });
+    streamClient.sendKey({ ...mapped, down: false });
+    return;
+  }
   pressedCodes.add(ev.code);
   streamClient.sendKey({ ...mapped, down: true });
 });
 
 window.addEventListener('keyup', (ev) => {
   if (connectDialog.open) return;
-  if (!pressedCodes.has(ev.code) && !hotkeyCaptureEnabled) return;
+  if (isDarwinPlatform() && ev.code === 'CapsLock') {
+    const mappedCaps = mapCodeToWin32(ev.code);
+    if (mappedCaps && hotkeyCaptureEnabled && streamClient.authenticated) {
+      ev.preventDefault();
+      streamClient.sendKey({ ...mappedCaps, down: true });
+      streamClient.sendKey({ ...mappedCaps, down: false });
+    }
+    return;
+  }
+  const isMetaRelease = isDarwinPlatform() && (ev.code === 'MetaLeft' || ev.code === 'MetaRight');
+  if (!pressedCodes.has(ev.code) && !hotkeyCaptureEnabled && !isMetaRelease) return;
   const mapped = mapCodeToWin32(ev.code);
   pressedCodes.delete(ev.code);
   if (mapped && streamClient.authenticated) {
     ev.preventDefault();
     streamClient.sendKey({ ...mapped, down: false });
+  }
+  if (isMetaRelease && streamClient.authenticated) {
+    // macOS Cocoa suppresses keyup for non-modifier keys pressed while Command is held.
+    for (const code of Array.from(pressedCodes)) {
+      if (MODIFIER_CODES.has(code)) continue;
+      pressedCodes.delete(code);
+      const m = mapCodeToWin32(code);
+      if (m) streamClient.sendKey({ ...m, down: false });
+    }
   }
 });
 
@@ -1132,6 +1240,7 @@ drawerBtnClipPull?.addEventListener('click', async () => {
     if (drawerClipboardText) drawerClipboardText.value = text;
     if (drawerClipboardMsg) drawerClipboardMsg.textContent = `已拉取 ${res.byteLength ?? 0} B`;
     hud.setClipboardText(text, `Pulled ${res.byteLength ?? 0} B`);
+    syncTextToLocalClipboard(text);
   } catch (err) {
     if (drawerClipboardMsg) drawerClipboardMsg.textContent = `拉取失败: ${err.message}`;
   }
@@ -1313,7 +1422,7 @@ nicSelect.addEventListener('change', async () => {
 btnMdnsScan.addEventListener('click', async () => {
   if (!isBridgeMode) {
     modalErrEl.hidden = false;
-    modalErrEl.textContent = 'mDNS scan requires the Windows local bridge; enter URI or host IP directly.';
+    modalErrEl.textContent = 'mDNS scan requires the desktop local bridge; enter URI or host IP directly.';
     return;
   }
   modalErrEl.hidden = false;
@@ -1414,8 +1523,8 @@ connectForm.addEventListener('submit', async (ev) => {
     const connectOpts = {
       wsUrl,
       pin,
-      clientType: 'win',
-      clientName: 'CampusStream-Win-UI',
+      clientType: isDarwinPlatform() ? 'mac' : 'win',
+      clientName: isDarwinPlatform() ? 'CampusStream-Mac-UI' : 'CampusStream-Win-UI',
       mediaTransport: 'wss',
       transportLabel: 'WSS Pinned',
       fecPercent: Number(settings.fecPercent),

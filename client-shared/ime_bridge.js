@@ -109,6 +109,10 @@ export const CODE_TO_WIN32 = Object.freeze({
   Delete: { scancode: 0x53, extended: true, vk: 0x2e },
   MetaLeft: { scancode: 0x5b, extended: true, vk: 0x5b },
   MetaRight: { scancode: 0x5c, extended: true, vk: 0x5c },
+  OSLeft: { scancode: 0x5b, extended: true, vk: 0x5b },
+  OSRight: { scancode: 0x5c, extended: true, vk: 0x5c },
+  IntlBackslash: { scancode: 0x56, extended: false, vk: 0xe2 },
+  NumpadEqual: { scancode: 0x59, extended: false, vk: 0x92 },
   ContextMenu: { scancode: 0x5d, extended: true, vk: 0x5d },
   Pause: { scancode: 0x45, extended: false, vk: 0x13 },
 });

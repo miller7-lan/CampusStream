@@ -9,10 +9,36 @@ function hasHostRuntime(dir) {
   );
 }
 
-function hasVenvPython(dir) {
+function findPythonExecutable(dir, platform = process.platform) {
+  if (!dir) return null;
+  const candidates = platform === 'win32'
+    ? [
+        path.join(dir, 'vendor', 'python', 'python.exe'),
+        path.join(dir, '.venv', 'Scripts', 'python.exe'),
+      ]
+    : [
+        path.join(dir, 'vendor', 'python', 'bin', 'python3'),
+        path.join(dir, 'vendor', 'python', 'bin', 'python'),
+        path.join(dir, '.venv', 'bin', 'python3'),
+        path.join(dir, '.venv', 'bin', 'python'),
+      ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+function hasVenvPython(dir, platform = process.platform) {
+  return Boolean(findPythonExecutable(dir, platform));
+}
+
+function hasBundledFfmpeg(dir, platform = process.platform) {
   if (!dir) return false;
-  const executable = process.platform === 'darwin' ? ['bin', 'python'] : ['Scripts', 'python.exe'];
-  return fs.existsSync(path.join(dir, '.venv', ...executable));
+  const bin = platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  if (fs.existsSync(path.join(dir, 'vendor', 'ffmpeg', 'bin', bin))) {
+    return true;
+  }
+  if (platform === 'darwin') {
+    return fs.existsSync(path.join(dir, 'vendor', 'ffmpeg-darwin', 'bin', bin));
+  }
+  return false;
 }
 
 function resolveCorePaths() {
@@ -33,19 +59,13 @@ function resolveCorePaths() {
   ];
 
   let hostRepoRoot = coreRoot;
-  for (const cand of candidates) {
-    if (hasHostRuntime(cand) && hasVenvPython(cand)) {
-      hostRepoRoot = cand;
-      break;
-    }
-  }
-  if (!hasHostRuntime(hostRepoRoot)) {
-    for (const cand of candidates) {
-      if (hasHostRuntime(cand)) {
-        hostRepoRoot = cand;
-        break;
-      }
-    }
+  const pickFirst = (pred) => candidates.find((cand) => pred(cand));
+  const best =
+    pickFirst((c) => hasHostRuntime(c) && hasVenvPython(c) && hasBundledFfmpeg(c)) ||
+    pickFirst((c) => hasHostRuntime(c) && hasVenvPython(c)) ||
+    pickFirst((c) => hasHostRuntime(c));
+  if (best) {
+    hostRepoRoot = best;
   }
 
   return {
@@ -53,7 +73,13 @@ function resolveCorePaths() {
     coreRoot,
     hostRepoRoot,
     hasVenv: hasVenvPython(hostRepoRoot),
+    pythonExecutable: findPythonExecutable(hostRepoRoot),
+    hasBundledFfmpeg: hasBundledFfmpeg(hostRepoRoot),
   };
 }
 
-module.exports = { resolveCorePaths };
+module.exports = {
+  resolveCorePaths,
+  findPythonExecutable,
+  hasBundledFfmpeg,
+};

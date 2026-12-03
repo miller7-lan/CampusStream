@@ -1,4 +1,4 @@
-const { app, BrowserWindow, clipboard, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, Menu, shell } = require('electron');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -26,14 +26,15 @@ let coreCache = null;
 async function loadCore() {
   if (coreCache) return coreCache;
   const importCore = (rel) => import(pathToFileURL(path.join(paths.coreRoot, rel)).href);
-  const [network, daemonMod, winClientMod, qrcodeMod] = await Promise.all([
+  const [network, daemonMod, ipcBridgeMod, winClientMod, qrcodeMod] = await Promise.all([
     importCore('network/index.js'),
     importCore('transport/host_daemon.js'),
+    importCore('transport/ipc_bridge.js'),
     importCore('client-win/win_client.js'),
     importCore('node_modules/qrcode/lib/index.js'),
   ]);
   const QRCode = qrcodeMod.default || qrcodeMod;
-  coreCache = { network, daemonMod, winClientMod, QRCode };
+  coreCache = { network, daemonMod, ipcBridgeMod, winClientMod, QRCode };
   return coreCache;
 }
 
@@ -46,6 +47,7 @@ let hostStateSnapshot = {
   starting: false,
   info: null,
   status: null,
+  permissions: null,
   qrDataUrl: '',
   error: null,
 };
@@ -53,6 +55,86 @@ let activeWinClient = null;
 let activeClientMeta = null;
 let isQuitting = false;
 const hostLogs = [];
+const openedPrivacySettingsKeys = new Set();
+
+function attachDarwinEditShortcuts(win) {
+  if (process.platform !== 'darwin' || !win || win.isDestroyed()) return;
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !input.meta || input.control || input.alt) return;
+    const key = String(input.key || '').toLowerCase();
+    if (key === 'c') {
+      event.preventDefault();
+      win.webContents.copy();
+    } else if (key === 'v') {
+      event.preventDefault();
+      win.webContents.paste();
+    } else if (key === 'x') {
+      event.preventDefault();
+      win.webContents.cut();
+    } else if (key === 'a') {
+      event.preventDefault();
+      win.webContents.selectAll();
+    } else if (key === 'z') {
+      event.preventDefault();
+      if (input.shift) win.webContents.redo();
+      else win.webContents.undo();
+    } else if (key === 'w' && !input.shift) {
+      event.preventDefault();
+      win.close();
+    } else if (key === 'q' && !input.shift) {
+      event.preventDefault();
+      app.quit();
+    }
+  });
+}
+
+async function openPrivacySettingsUrl(urlOrUrls) {
+  const candidates = (Array.isArray(urlOrUrls) ? urlOrUrls : [urlOrUrls]).filter(
+    (u) => typeof u === 'string' && u.startsWith('x-apple.systempreferences:')
+  );
+  if (candidates.length === 0) {
+    return { ok: false, error: 'Invalid macOS System Settings URL' };
+  }
+  let lastErr = null;
+  for (const url of candidates) {
+    try {
+      await shell.openExternal(url);
+      return { ok: true, url };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  return { ok: false, error: lastErr?.message || 'Failed to open System Settings' };
+}
+
+function handleDarwinTccStatus(detail, { autoOpen = false } = {}) {
+  if (!detail || typeof detail !== 'object') return;
+  hostStateSnapshot.permissions = detail;
+  const missing = Array.isArray(detail.missingPermissions) ? detail.missingPermissions : [];
+  const denied = Array.isArray(detail.deniedBinaries) ? detail.deniedBinaries : [];
+  if (detail.messageZh) {
+    pushHostLog('warn', detail.messageZh);
+  }
+  for (const item of denied) {
+    if (item?.path) {
+      pushHostLog(
+        'warn',
+        `受限可执行文件 (${item.permission || 'screenCapture'}): ${item.path}${item.reason ? ` | ${item.reason}` : ''}`
+      );
+    }
+  }
+  if (autoOpen && process.platform === 'darwin' && !isSmokeTest) {
+    for (const key of missing) {
+      if (openedPrivacySettingsKeys.has(key)) continue;
+      const urls = detail.settingsUrls?.[key];
+      if (urls && urls.length > 0) {
+        openedPrivacySettingsKeys.add(key);
+        openPrivacySettingsUrl(urls).catch(() => {});
+      }
+    }
+  }
+  emitHostState();
+}
 
 function pushHostLog(level, message) {
   const entry = {
@@ -141,6 +223,7 @@ async function stopHostDaemonInternal() {
       starting: false,
       info: null,
       status: null,
+      permissions: hostStateSnapshot.permissions,
       qrDataUrl: '',
       error: null,
     };
@@ -161,6 +244,7 @@ async function stopHostDaemonInternal() {
     starting: false,
     info: null,
     status: null,
+    permissions: hostStateSnapshot.permissions,
     qrDataUrl: '',
     error: null,
   };
@@ -177,6 +261,7 @@ async function startHostDaemonInternal(opts = {}) {
     starting: true,
     info: null,
     status: null,
+    permissions: hostStateSnapshot.permissions,
     qrDataUrl: '',
     error: null,
   };
@@ -218,8 +303,21 @@ async function startHostDaemonInternal(opts = {}) {
     allowLoopback: Boolean(opts.allowLoopback),
     certDir,
     enableMdns: opts.enableMdns !== false,
+    requestPermissions: process.platform === 'darwin' && !isSmokeTest,
     onAgentError: (err) => {
       pushHostLog('error', `被控采集进程提示: ${err?.message || String(err)}`);
+    },
+    onAgentStatus: (ev) => {
+      if (!ev || typeof ev !== 'object') return;
+      if (ev.statusType === 'TCC_PERMISSIONS') {
+        handleDarwinTccStatus(ev.detail, { autoOpen: !isSmokeTest });
+      } else if (ev.statusType === 'AUDIO_DEVICE_UNAVAILABLE') {
+        pushHostLog('warn', `系统音频采集不可用: ${ev.detail?.reason || '未知原因'}`);
+      } else if (ev.statusType === 'CAPTURE_ERROR') {
+        pushHostLog('error', `屏幕采集失败: ${ev.detail?.reason || '未知错误'}`);
+      } else if (ev.statusType === 'ENCODER_FALLBACK_CPU') {
+        pushHostLog('warn', `硬件编码已回退到 CPU (libx264): ${ev.detail?.reason || ''}`);
+      }
     },
   });
 
@@ -251,6 +349,7 @@ async function startHostDaemonInternal(opts = {}) {
       starting: false,
       info,
       status,
+      permissions: info.permissions || hostStateSnapshot.permissions,
       qrDataUrl: hostQrDataUrl,
       error: null,
     };
@@ -267,6 +366,7 @@ async function startHostDaemonInternal(opts = {}) {
       starting: false,
       info: null,
       status: null,
+      permissions: hostStateSnapshot.permissions,
       qrDataUrl: '',
       error: err?.message || String(err),
     };
@@ -385,7 +485,21 @@ async function connectClientInternal(cfg = {}, { showWindow = true } = {}) {
     vWin.setMenuBarVisibility(false);
 
     vWin.webContents.on('before-input-event', (event, input) => {
-      if (input.type === 'keyDown' && input.key === 'F11' && !input.control && !input.alt && !input.shift) {
+      if (input.type !== 'keyDown') return;
+      const isF11Toggle =
+        input.key === 'F11' &&
+        !input.control &&
+        !input.alt &&
+        !input.shift &&
+        (process.platform !== 'darwin' || !input.meta);
+      const isDarwinFullscreenToggle =
+        process.platform === 'darwin' &&
+        input.control &&
+        input.meta &&
+        !input.alt &&
+        !input.shift &&
+        String(input.key || '').toLowerCase() === 'f';
+      if (isF11Toggle || isDarwinFullscreenToggle) {
         event.preventDefault();
         vWin.setFullScreen(!vWin.isFullScreen());
       }
@@ -422,6 +536,7 @@ async function connectClientInternal(cfg = {}, { showWindow = true } = {}) {
 
 function registerIpcHandlers() {
   ipcMain.handle('app:info', () => ({
+    platform: process.platform,
     hostname: os.hostname(),
     isPackaged: paths.isPackaged,
     coreRoot: paths.coreRoot,
@@ -433,6 +548,29 @@ function registerIpcHandlers() {
   ipcMain.handle('app:copyText', (_ev, text) => {
     clipboard.writeText(String(text ?? ''));
     return { ok: true };
+  });
+
+  ipcMain.handle('app:openPrivacySettings', (_ev, urlOrUrls) => openPrivacySettingsUrl(urlOrUrls));
+
+  ipcMain.handle('host:getPermissions', async (_ev, opts = {}) => {
+    if (process.platform !== 'darwin') {
+      return { supported: false, screenCapture: true, postEvent: true };
+    }
+    if (hostDaemon) {
+      const perms = await hostDaemon.getPermissions({ request: Boolean(opts?.request) });
+      if (perms) handleDarwinTccStatus(perms, { autoOpen: Boolean(opts?.autoOpen) });
+      return perms;
+    }
+    const { ipcBridgeMod } = await loadCore();
+    const bridge = new ipcBridgeMod.HostAgentBridge({ repoRoot: paths.hostRepoRoot });
+    try {
+      await bridge.start();
+      const perms = await bridge.getPermissions({ request: Boolean(opts?.request) });
+      if (perms) handleDarwinTccStatus(perms, { autoOpen: Boolean(opts?.autoOpen) });
+      return perms;
+    } finally {
+      await bridge.close().catch(() => {});
+    }
   });
 
   ipcMain.handle('net:listNics', async (_ev, opts = {}) => {
@@ -478,6 +616,18 @@ function registerIpcHandlers() {
     meta: activeClientMeta,
   }));
 
+  ipcMain.handle('client:discoverMdns', async (_ev, opts = {}) => {
+    const { winClientMod } = await loadCore();
+    if (typeof winClientMod.discoverMdnsHosts !== 'function') {
+      return { ok: true, hosts: [] };
+    }
+    const hosts = await winClientMod.discoverMdnsHosts({
+      allowLoopback: Boolean(opts?.allowLoopback),
+      timeoutMs: Number.isFinite(Number(opts?.timeoutMs)) ? Number(opts.timeoutMs) : 1200,
+    });
+    return { ok: true, hosts };
+  });
+
   ipcMain.handle('client:connect', async (_ev, opts) => connectClientInternal(opts, { showWindow: true }));
   ipcMain.handle('client:disconnect', async () => disconnectClientInternal());
 }
@@ -499,6 +649,7 @@ function createLauncherWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  attachDarwinEditShortcuts(win);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('closed', () => {
     if (launcherWindow === win) launcherWindow = null;
@@ -650,6 +801,12 @@ app.whenReady().then(async () => {
     if (launcherWindow) {
       if (launcherWindow.isMinimized()) launcherWindow.restore();
       launcherWindow.focus();
+    }
+  });
+
+  app.on('activate', () => {
+    if (process.platform === 'darwin' && !isSmokeTest && BrowserWindow.getAllWindows().length === 0) {
+      createLauncherWindow();
     }
   });
 });

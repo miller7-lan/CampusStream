@@ -7,7 +7,8 @@
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke-test",
-    "build": "electron-builder --win dir --config.win.signAndEditExecutable=false"
+    "build": "electron-builder --win dir --config.win.signAndEditExecutable=false",
+    "build:mac": "electron-builder --mac dmg --arm64 --config electron-builder.mac.js"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -32,6 +33,53 @@
         "dir"
       ],
       "signAndEditExecutable": false
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "minimumSystemVersion": "13.0",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "CFBundleDisplayName": "CampusStream",
+        "LSMinimumSystemVersion": "13.0",
+        "NSHighResolutionCapable": true,
+        "NSScreenCaptureUsageDescription": "CampusStream 需要屏幕录制权限以采集本机桌面画面与系统音频并串流给远端主控设备。",
+        "NSMicrophoneUsageDescription": "CampusStream 需要麦克风权限以支持远端音频采集与语音回传功能。",
+        "NSAccessibilityUsageDescription": "CampusStream 需要辅助功能权限以在作为被控端时注入远端主控设备的鼠标点击、移动与键盘输入事件。",
+        "NSAppleEventsUsageDescription": "CampusStream 需要系统事件权限以配合辅助功能控制并打开系统隐私与安全性设置页面。",
+        "NSLocalNetworkUsageDescription": "CampusStream 需要本地网络权限以通过局域网 mDNS 发现设备并建立低延迟直连串流。",
+        "NSBonjourServices": [
+          "_campusrdp._udp"
+        ]
+      }
+    },
+    "dmg": {
+      "artifactName": "CampusStream-${version}-${arch}.dmg",
+      "title": "CampusStream ${version}",
+      "format": "UDZO",
+      "contents": [
+        {
+          "x": 140,
+          "y": 180
+        },
+        {
+          "x": 420,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "extraResources": [
       {

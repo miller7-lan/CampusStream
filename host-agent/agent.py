@@ -29,7 +29,12 @@ if sys.platform == "darwin":
     from clipboard_darwin import ClipboardError, get_clipboard, set_clipboard
     from display_darwin import get_display_by_id, list_displays
     from input_darwin import InputInjector, get_virtual_screen_rect
-    from tcc_darwin import read_permissions, request_permissions
+    from tcc_darwin import (
+        build_tcc_status_payload,
+        read_permissions,
+        request_missing_permissions,
+        request_permissions,
+    )
 else:
     from clipboard_win32 import ClipboardError, get_clipboard, set_clipboard
     from display_win32 import get_display_by_id, list_displays
@@ -243,6 +248,22 @@ class HostAgent:
                 "error": {"code": type(exc).__name__, "message": str(exc)},
             }
 
+    def _darwin_binary_paths(self) -> dict[str, str]:
+        from ffmpeg_setup import resolve_ffmpeg_paths
+        paths: dict[str, str] = {}
+        try:
+            ff = resolve_ffmpeg_paths().get("ffmpeg")
+            if ff is not None:
+                paths["videoCapture"] = str(Path(ff).resolve())
+        except Exception:
+            pass
+        try:
+            from audio_darwin import HELPER
+            paths["systemAudio"] = str(Path(HELPER).resolve())
+        except Exception:
+            pass
+        return paths
+
     def _dispatch(self, cmd: str, req: dict[str, Any]) -> Any:
         if cmd == "ping":
             return {"pong": True, "tsUs": qpc_us()}
@@ -252,7 +273,8 @@ class HostAgent:
             return {"tsUs": qpc_us()}
 
         if sys.platform == "darwin" and cmd == "get_permissions":
-            return read_permissions()
+            perms = request_missing_permissions() if req.get("request") else read_permissions()
+            return build_tcc_status_payload(perms, binaries=self._darwin_binary_paths())
 
         if cmd == "list_displays":
             return {
@@ -264,12 +286,12 @@ class HostAgent:
             source = req.get("source", "avfoundation" if sys.platform == "darwin" else "ddagrab")
             if sys.platform == "darwin":
                 permissions = read_permissions()
-                self._on_status("TCC_PERMISSIONS", permissions)
-                if source == "avfoundation" and not permissions["screenCapture"]:
-                    raise PermissionError(
-                        "Allow Screen Recording for the host in Privacy & Security, "
-                        "then reopen it to capture a display."
-                    )
+                if not permissions["screenCapture"] or not permissions["postEvent"]:
+                    permissions = request_missing_permissions()
+                self._on_status(
+                    "TCC_PERMISSIONS",
+                    build_tcc_status_payload(permissions, binaries=self._darwin_binary_paths()),
+                )
             display_id = req.get("displayId")
             self._set_target_rect_for_display(display_id)
             started_watchdog = False

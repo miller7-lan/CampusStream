@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
 import { test } from 'node:test';
-import { darwinAdapters } from '../../network/darwin.js';
+import { darwinAdapters, parseDarwinDefaultRoute, parseDarwinIfconfigSpeeds } from '../../network/darwin.js';
 import { classifyNics, isVirtualAdapterMetadata } from '../../network/nic_classifier.js';
 import {
   IP_BOUND_IF,
@@ -35,6 +35,45 @@ test('Darwin hardware ports and CIDRs filter tunnel, link-local and fake-IP addr
   assert.equal(isVirtualAdapterMetadata({ name: 'utun3', description: 'utun3' }), true);
   assert.equal(IP_BOUND_IF, 25);
   assert.equal(IP_UNICAST_IF, 31);
+});
+
+test('Darwin adapters populate default route gateway, metric, and linkSpeedMbps', () => {
+  const entry = (address, prefix = 24) => ({ address, family: 'IPv4', cidr: `${address}/${prefix}` });
+  const interfaces = {
+    en0: [entry('10.1.2.3', 21)],
+    en2: [entry('192.168.8.4', 24)],
+  };
+  const ports = 'Hardware Port: Wi-Fi\nDevice: en0\n\nHardware Port: USB Ethernet\nDevice: en2\n';
+  const defaultRoute = [
+    '   route to: default',
+    'destination: default',
+    '    gateway: 10.1.0.1',
+    '  interface: en0',
+  ].join('\n');
+  const ifconfigOut = [
+    'en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500',
+    '\tmedia: autoselect',
+    'en2: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500',
+    '\tmedia: autoselect (1000baseT <full-duplex>)',
+  ].join('\n');
+
+  assert.deepEqual(parseDarwinDefaultRoute(defaultRoute), { interfaceName: 'en0', gateway: '10.1.0.1' });
+  assert.equal(parseDarwinIfconfigSpeeds(ifconfigOut).get('en2'), 1000);
+
+  const adapters = darwinAdapters(
+    interfaces,
+    ports,
+    (name) => 1 + Object.keys(interfaces).indexOf(name),
+    { defaultRoute, ifconfigOut }
+  );
+  const { valid } = classifyNics({ adapters });
+  assert.equal(valid[0].name, 'en0');
+  assert.equal(valid[0].gateway, '10.1.0.1');
+  assert.equal(valid[0].metric, 0);
+  assert.equal(valid[1].name, 'en2');
+  assert.equal(valid[1].gateway, '');
+  assert.equal(valid[1].linkSpeedMbps, 1000);
+  assert.equal(valid[1].metric, 250);
 });
 
 const nativeOptions = {

@@ -27,6 +27,57 @@ A modular, low-latency, high-bandwidth remote desktop system built specifically 
 
 ---
 
+## Mac 安装与授权说明（macOS `arm64`）
+
+CampusStream macOS 桌面端（`CampusStream.app`，要求 macOS `13.0+` / Apple Silicon `arm64`）由 `scripts/build-mac.sh` 打包为 `dist/mac/CampusStream-<version>-arm64.dmg`，内置独立的 `arm64` Python、FFmpeg、`darwin_net.node` 与 `system_audio` 运行时，并使用本地 **ad-hoc 签名**（`codesign --force --sign - --timestamp=none`，未经 Apple Developer 公证）。
+
+### 1. 安装与首次打开 ad-hoc 签名应用
+
+1. 双击挂载 `CampusStream-<version>-arm64.dmg`，将 **`CampusStream.app`** 拖入 **`/Applications`（应用程序）** 文件夹。
+2. 由于应用采用 ad-hoc 签名，首次打开（尤其是经浏览器或隔空投送下载、带有 `com.apple.quarantine` 属性时）会被 macOS Gatekeeper 拦截，可通过以下任一方式放行：
+   - **方法 A：右键打开（图形界面）**
+     1. 打开「访达 → 应用程序」，**按住 `Control` 键点击（或右键点击）`CampusStream.app` → 选择「打开」**。
+     2. 在弹出提示中点击 **「打开」**（仅首次需要）。
+     3. 若在 macOS Sequoia (15+) 中未出现直接「打开」按钮，请前往 **「系统设置 → 隐私与安全性」** 底部，在「已阻止使用“CampusStream”」旁点击 **「仍要打开」** 并输入密码确认。
+   - **方法 B：终端执行 `xattr` 清除隔离属性**
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/CampusStream.app
+     open /Applications/CampusStream.app
+     ```
+     > 如仍提示文件已损坏或签名校验受阻，可执行 `xattr -cr /Applications/CampusStream.app` 清除全部扩展属性后再打开。
+
+### 2. 三项系统权限（TCC）授权步骤
+
+当 Mac 作为**被控端（共享本机）**时，需授予以下三项隐私权限；若仅作为主控端观看和操作远端设备，通常无需开启被控端采集与输入权限。授权变更后**必须完全退出（`Cmd+Q`）并重新打开 `CampusStream.app`** 方可生效：
+
+1. **屏幕录制（Screen Recording）** — 用于桌面画面采集（AVFoundation）与系统音频采集（ScreenCaptureKit / `system_audio`）
+   - 打开 **「系统设置 → 隐私与安全性 → 屏幕录制」**（部分系统显示为 **「屏幕与系统音频录制」**）。
+   - 勾选 **`CampusStream`**（若应用内「macOS 权限提示」列出受限子进程路径，如打包内置 `python3` 或 `system_audio`，请按提示一并添加并勾选）。
+   - 快捷方式：点击应用内 **「打开屏幕录制设置」** 按钮，或在终端执行：
+     ```bash
+     open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+     ```
+
+2. **辅助功能（Accessibility）** — 用于被控端接收远端鼠标移动、点击、滚轮与键盘事件并通过 Quartz `CGEventPost` 注入
+   - 打开 **「系统设置 → 隐私与安全性 → 辅助功能」**。
+   - 点击列表左下角 `+` 或直接启用 **`CampusStream`**（若日志/权限提示列出内置 `python3` 受限，按提示一并授权）。
+   - 快捷方式：点击应用内 **「打开辅助功能设置」** 按钮，或在终端执行：
+     ```bash
+     open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+     ```
+
+3. **麦克风（Microphone）** — 用于远端音频采集与语音回传（对应 `NSMicrophoneUsageDescription`）
+   - 打开 **「系统设置 → 隐私与安全性 → 麦克风」**。
+   - 勾选 **`CampusStream`** 允许访问麦克风，完成后重启应用。
+   - 快捷方式：点击应用内 **「打开麦克风设置」** 按钮，或在终端执行：
+     ```bash
+     open "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+     ```
+
+> 授权完成后，可在应用主界面的 **「macOS 权限提示」** 区域点击 **「重新检测权限」** 确认 `screenCapture` 与 `postEvent` 状态已就绪。
+
+---
+
 ## Key Features
 
 - **Millisecond-Level Low Latency**: `11.362 ms` p50 end-to-end loopback latency (`S1 Capture 0.562 ms` + `S2 Encode 3.718 ms` + `S_ipc 0.291 ms` + `S3 Transport 0.537 ms` + `S4 Decode 6.047 ms`), powered by FFmpeg `ddagrab` (DXGI Desktop Duplication) + NVIDIA `h264_nvenc` / `hevc_nvenc` (`-preset p1 -tune ull -zerolatency 1 -delay:v 0 -bf 0 -rc cbr`) with automatic `libx264` CPU fallback.
@@ -225,6 +276,7 @@ npm.cmd test                  # Full Node.js runner across M1–M5 (prefer seque
 - **[`docs/OSS_EVALUATION.md`](docs/OSS_EVALUATION.md)** — Comparison of Sunshine, Apollo, Moonlight-qt/web, RustDesk, MediaMTX, go2rtc, TigerVNC/noVNC, and Win11 Home RDP vs CampusStream.
 - **[`docs/CAMPUS_NETWORK.md`](docs/CAMPUS_NETWORK.md)** — Multi-NIC topology, `Meta` TUN `IP_UNICAST_IF = 31` bypass, cross-subnet discovery, and proxy isolation.
 - **[`docs/SUPER_SCREEN_EVALUATION.md`](docs/SUPER_SCREEN_EVALUATION.md)** — Live empirical R5 host load/VRAM/NVENC measurements and Go/Defer gates.
+- **[`docs/MAC_VERIFICATION.md`](docs/MAC_VERIFICATION.md)** — macOS `arm64` `.app` loopback verification report and blocker status.
 - **[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)** — Complete OSS licenses (`Gyan.FFmpeg 9.1` GPL-3.0 out-of-process, `node-forge` BSD-3-Clause, all Node.js & Python dependencies).
 
 ---

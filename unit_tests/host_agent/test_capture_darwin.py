@@ -61,6 +61,108 @@ class DarwinCaptureOptions(unittest.TestCase):
                 paths = ffmpeg_setup.setup_ffmpeg(project_root=root, force=True)
                 self.assertEqual(paths["ffmpeg"], bindir / "ffmpeg")
 
+    def test_darwin_permission_denied_does_not_fallback_and_emits_tcc_path(self):
+        try:
+            import capture_encode
+        except ModuleNotFoundError as exc:
+            self.skipTest(str(exc))
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as d:
+            fake_ffmpeg = Path(d) / "ffmpeg"
+            fake_ffmpeg.write_text("#!/bin/sh\n")
+            fake_ffmpeg.chmod(0o755)
+            statuses = []
+            disp = {
+                "id": "10",
+                "rect": {"x": 0, "y": 0, "width": 1280, "height": 720},
+                "pixelWidth": 1280,
+                "pixelHeight": 720,
+                "avfoundationScreenIndex": 0,
+            }
+            with patch.object(capture_encode.sys, "platform", "darwin"), \
+                 patch.object(capture_encode, "DEFAULT_SOURCE", "avfoundation"), \
+                 patch.object(capture_encode, "HARDWARE_ENCODER", "videotoolbox"):
+                engine = capture_encode.VideoCaptureEngine(
+                    on_frame=lambda _: None,
+                    on_status=lambda kind, detail: statuses.append((kind, detail)),
+                    ffmpeg_exe=fake_ffmpeg,
+                    display_resolver=lambda _id: disp,
+                )
+
+                def fake_spawn(preset, *, use_cpu, use_scale_cuda):
+                    ev = threading.Event()
+                    ev.set()
+                    return SimpleNamespace(
+                        worker_id=1,
+                        preset=preset,
+                        use_cpu=use_cpu,
+                        ready_or_exit_event=ev,
+                        first_keyframe_event=threading.Event(),
+                        stderr_lines=["[avfoundation @ 0x1] Error opening input: Operation not permitted"],
+                        stop=lambda: None,
+                    )
+
+                engine._spawn_worker = fake_spawn
+                with self.assertRaises(PermissionError) as ctx:
+                    engine.start_stream(source="avfoundation", encoder_mode="auto")
+                self.assertIn(str(fake_ffmpeg.resolve()), str(ctx.exception))
+                tcc = [detail for kind, detail in statuses if kind == "TCC_PERMISSIONS"]
+                self.assertEqual(len(tcc), 1)
+                self.assertEqual(tcc[0]["deniedBinaries"][0]["path"], str(fake_ffmpeg.resolve()))
+                self.assertFalse(any(kind == "ENCODER_FALLBACK_CPU" for kind, _ in statuses))
+
+    def test_darwin_videotoolbox_unrecognized_option_falls_back_to_cpu(self):
+        try:
+            import capture_encode
+        except ModuleNotFoundError as exc:
+            self.skipTest(str(exc))
+        from types import SimpleNamespace
+
+        statuses = []
+        disp = {
+            "id": "10",
+            "rect": {"x": 0, "y": 0, "width": 1280, "height": 720},
+            "pixelWidth": 1280,
+            "pixelHeight": 720,
+            "avfoundationScreenIndex": 0,
+        }
+        with patch.object(capture_encode.sys, "platform", "darwin"), \
+             patch.object(capture_encode, "DEFAULT_SOURCE", "avfoundation"), \
+             patch.object(capture_encode, "HARDWARE_ENCODER", "videotoolbox"):
+            engine = capture_encode.VideoCaptureEngine(
+                on_frame=lambda _: None,
+                on_status=lambda kind, detail: statuses.append((kind, detail)),
+                ffmpeg_exe=Path("/usr/bin/true"),
+                display_resolver=lambda _id: disp,
+            )
+            seen_cpu = []
+
+            def fake_spawn(preset, *, use_cpu, use_scale_cuda):
+                seen_cpu.append(use_cpu)
+                ready = threading.Event()
+                ready.set()
+                kf = threading.Event()
+                if use_cpu:
+                    kf.set()
+                return SimpleNamespace(
+                    worker_id=len(seen_cpu),
+                    preset=preset,
+                    use_cpu=use_cpu,
+                    ready_or_exit_event=ready,
+                    first_keyframe_event=kf,
+                    stderr_lines=[] if use_cpu else ["Unrecognized option 'prio_speed'."],
+                    stop=lambda: None,
+                )
+
+            engine._spawn_worker = fake_spawn
+            res = engine.start_stream(source="avfoundation", encoder_mode="auto")
+            self.assertEqual(seen_cpu, [False, True])
+            self.assertEqual(res["encoderMode"], "cpu")
+            fb = [detail for kind, detail in statuses if kind == "ENCODER_FALLBACK_CPU"]
+            self.assertEqual(len(fb), 1)
+            self.assertIn("prio_speed", fb[0]["reason"])
+
 
 @unittest.skipUnless(sys.platform == "darwin", "AVFoundation and VideoToolbox require macOS")
 class DarwinNativeCapture(unittest.TestCase):
@@ -76,23 +178,24 @@ class DarwinNativeCapture(unittest.TestCase):
 
         encoders = subprocess.check_output([self.ffmpeg, "-hide_banner", "-encoders"], text=True)
         for codec in ("h264", "hevc"):
-            with self.subTest(codec=codec):
-                if f"{codec}_videotoolbox" not in encoders:
-                    self.skipTest(f"FFmpeg was built without {codec}_videotoolbox")
-                preset = resolve_preset("smooth", width=320, height=240, codec=codec)
-                cmd = build_ffmpeg_command(ffmpeg_exe=self.ffmpeg, preset=preset, source="testpattern")
-                result = subprocess.run(
-                    cmd, input=bytes(320 * 240 * 3 // 2 * 5),
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-                reader = NutStreamReader(io.BytesIO(result.stdout))
-                hint, packet, _ = next(reader.iter_packets())
-                cleaner = AccessUnitCleaner(codec)
-                cleaner.seed_extradata(reader.extradata)
-                frame = cleaner.process_au(packet, hint_keyframe=hint)
-                self.assertIsNotNone(frame)
-                self.assertTrue(frame.is_keyframe and frame.had_param_sets)
+            for rc in ("vbr", "cbr"):
+                with self.subTest(codec=codec, rc=rc):
+                    if f"{codec}_videotoolbox" not in encoders:
+                        self.skipTest(f"FFmpeg was built without {codec}_videotoolbox")
+                    preset = resolve_preset("smooth", width=320, height=240, codec=codec, rc=rc)
+                    cmd = build_ffmpeg_command(ffmpeg_exe=self.ffmpeg, preset=preset, source="testpattern")
+                    result = subprocess.run(
+                        cmd, input=bytes(320 * 240 * 3 // 2 * 5),
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+                    reader = NutStreamReader(io.BytesIO(result.stdout))
+                    hint, packet, _ = next(reader.iter_packets())
+                    cleaner = AccessUnitCleaner(codec)
+                    cleaner.seed_extradata(reader.extradata)
+                    frame = cleaner.process_au(packet, hint_keyframe=hint)
+                    self.assertIsNotNone(frame)
+                    self.assertTrue(frame.is_keyframe and frame.had_param_sets)
 
     def test_capture_selected_display(self):
         import Quartz

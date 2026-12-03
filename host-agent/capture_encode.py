@@ -45,7 +45,13 @@ _NVENC_ERR_RE = re.compile(
     re.IGNORECASE,
 )
 _VIDEOTOOLBOX_ERR_RE = re.compile(
-    r"videotoolbox|VTCompression|kVT|Error initializing output stream",
+    r"videotoolbox|VTCompression|kVT|Error initializing output stream|"
+    r"prio_speed|constant_bit_rate|Unrecognized option|Option not found|"
+    r"Error setting option|Error while opening encoder",
+    re.IGNORECASE,
+)
+_DARWIN_PERMISSION_ERR_RE = re.compile(
+    r"Operation not permitted|not authorized|permission denied|screen\s*recording|TCC|kTCC",
     re.IGNORECASE,
 )
 
@@ -289,7 +295,12 @@ def build_ffmpeg_command(
     cmd.extend([
         "-bsf:v", bsf_name,
         "-fflags", "+nobuffer+flush_packets",
-        "-flags", "low_delay",
+    ])
+    # FFmpeg's videotoolboxenc rejects -constant_bit_rate 1 when AV_CODEC_FLAG_LOW_DELAY
+    # is set; videotoolbox_encoder() already enforces -realtime 1 -prio_speed 1 -bf 0.
+    if not (sys.platform == "darwin" and not use_cpu_encoder):
+        cmd.extend(["-flags", "low_delay"])
+    cmd.extend([
         "-max_delay", "0",
         "-f", "nut",
         "-flush_packets", "1",
@@ -675,6 +686,33 @@ class VideoCaptureEngine:
             self._stopping_workers[worker] = t
         t.start()
 
+    def _emit_darwin_permission_denied(self, err_text: str) -> PermissionError:
+        ffmpeg_path = str(Path(self._ffmpeg_exe).resolve())
+        detail_reason = err_text[-400:] if err_text else "Operation not permitted"
+        from tcc_darwin import build_tcc_status_payload, format_permission_error
+        msg = format_permission_error("screenCapture", binary_path=ffmpeg_path, reason=detail_reason)
+        self._emit_status(
+            "TCC_PERMISSIONS",
+            build_tcc_status_payload(
+                denied_binaries=[{
+                    "role": "videoCapture",
+                    "path": ffmpeg_path,
+                    "permission": "screenCapture",
+                    "reason": detail_reason,
+                }],
+            ),
+        )
+        self._emit_status(
+            "CAPTURE_ERROR",
+            {
+                "code": "PermissionError",
+                "permission": "screenCapture",
+                "binaryPath": ffmpeg_path,
+                "reason": msg,
+            },
+        )
+        return PermissionError(msg)
+
     def _handle_worker_exit(self, worker: _EncoderWorker, rc: int | None, err_text: str) -> None:
         with self._lock:
             if self._stopping or not self._streaming:
@@ -683,6 +721,15 @@ class VideoCaptureEngine:
                 return
             if worker is not self._active_worker:
                 return
+
+        if sys.platform == "darwin" and self._source == "avfoundation" and _DARWIN_PERMISSION_ERR_RE.search(err_text):
+            with self._lock:
+                if worker is self._active_worker:
+                    self._active_worker = None
+                self._streaming = False
+                self._monitor_stop.set()
+            self._emit_darwin_permission_denied(err_text)
+            return
 
         if self._source == "ddagrab" and self._is_secure_desktop_error(err_text):
             self._enter_secure_desktop(reason=err_text.splitlines()[-1] if err_text else "DXGI_ACCESS_LOST")
@@ -707,9 +754,10 @@ class VideoCaptureEngine:
             with self._lock:
                 self._use_cpu_active = True
                 self._preset = cpu_preset
+            hw_label = "VideoToolbox" if sys.platform == "darwin" else "NVENC"
             self._emit_status(
                 "ENCODER_FALLBACK_CPU",
-                {"reason": err_text[-400:] if err_text else f"NVENC exited with rc={rc}", "codec": "libx264"},
+                {"reason": err_text[-400:] if err_text else f"{hw_label} exited with rc={rc}", "codec": "libx264"},
             )
             self._start_active_worker(cpu_preset, use_cpu=True, wait_first_frame_s=3.0)
             return
@@ -849,6 +897,12 @@ class VideoCaptureEngine:
                     return
 
                 err_text = "\n".join(w.stderr_lines)
+                if sys.platform == "darwin" and self._source == "avfoundation" and _DARWIN_PERMISSION_ERR_RE.search(err_text):
+                    perm_exc = self._emit_darwin_permission_denied(err_text)
+                    with self._lock:
+                        self._streaming = False
+                        self._monitor_stop.set()
+                    raise perm_exc
                 if self._source == "ddagrab" and self._is_secure_desktop_error(err_text):
                     self._enter_secure_desktop(
                         reason=err_text.splitlines()[-1] if err_text else "ddagrab_access_denied"
@@ -868,10 +922,11 @@ class VideoCaptureEngine:
                     with self._lock:
                         self._use_cpu_active = True
                         self._preset = cur_preset
+                    hw_label = "VideoToolbox" if sys.platform == "darwin" else "NVENC"
                     self._emit_status(
                         "ENCODER_FALLBACK_CPU",
                         {
-                            "reason": err_text[-400:] if err_text else "NVENC startup timeout",
+                            "reason": err_text[-400:] if err_text else f"{hw_label} startup timeout",
                             "codec": "libx264",
                         },
                     )

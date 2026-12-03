@@ -15,6 +15,7 @@ const hostPinEl = document.getElementById('host-pin');
 const hostEndpointsEl = document.getElementById('host-endpoints');
 const hostUriEl = document.getElementById('host-uri');
 const hostFirewallTip = document.getElementById('host-firewall-tip');
+const hostTccBanner = document.getElementById('host-tcc-banner');
 const hostQrPlaceholder = document.getElementById('host-qr-placeholder');
 const hostQrImg = document.getElementById('host-qr-img');
 const hostNicSel = document.getElementById('host-nic');
@@ -140,10 +141,33 @@ const connTransportSel = document.getElementById('conn-transport');
 const connNicSel = document.getElementById('conn-nic');
 const connLoopbackChk = document.getElementById('conn-loopback');
 const connErrEl = document.getElementById('conn-error');
+const btnMdnsDiscover = document.getElementById('btn-mdns-discover');
+const mdnsHostsListEl = document.getElementById('mdns-hosts-list');
 const btnConnect = document.getElementById('btn-client-connect');
 const btnDisconnectClient = document.getElementById('btn-disconnect-client');
 const devicesListEl = document.getElementById('devices-list');
 const devicesCountEl = document.getElementById('devices-count');
+
+let discoveredMeta = null;
+
+if (api.platform === 'darwin') {
+  const hostSubtitle = document.querySelector('#panel-host .subtitle');
+  if (hostSubtitle) {
+    hostSubtitle.textContent = '开启后，其他校园网设备（Windows / macOS / 安卓 App）可直连操控本机（自动绕开代理/TUN 虚拟网卡）';
+  }
+  const connTitle = document.querySelector('#panel-connect h1');
+  if (connTitle) {
+    connTitle.textContent = '连接远程设备（Windows / macOS）';
+  }
+  const connSubtitle = document.querySelector('#panel-connect .subtitle');
+  if (connSubtitle) {
+    connSubtitle.textContent = '输入被控端 IP 与 6 位 PIN，或粘贴配对链接，将直接弹出独立低延迟远控桌面窗口（按 Ctrl+Cmd+F 或 F11 全屏，F9 锁鼠标）';
+  }
+  const netSubtitle = document.querySelector('#panel-network .subtitle');
+  if (netSubtitle) {
+    netSubtitle.textContent = '严格纯本地 macOS 接口检测（不访问公网 IP 或外网测速），通过 IP_BOUND_IF=25 绑定真实物理接口';
+  }
+}
 
 const nicValidListEl = document.getElementById('nic-valid-list');
 const nicRejectedListEl = document.getElementById('nic-rejected-list');
@@ -288,6 +312,83 @@ function renderHostState(state) {
   if (Array.isArray(currentHostState.logs)) {
     renderLogs(currentHostState.logs);
   }
+  renderDarwinPermissions(currentHostState.permissions);
+}
+
+function renderDarwinPermissions(perms) {
+  if (!hostTccBanner) return;
+  if (api.platform !== 'darwin' || !perms || perms.supported === false) {
+    hostTccBanner.hidden = true;
+    return;
+  }
+  const missing = [];
+  if (perms.screenCapture === false) missing.push('screenCapture');
+  if (perms.postEvent === false) missing.push('postEvent');
+  const denied = Array.isArray(perms.deniedBinaries) ? perms.deniedBinaries : [];
+  for (const item of denied) {
+    if (item?.permission && !missing.includes(item.permission)) {
+      missing.push(item.permission);
+    }
+  }
+  if (missing.length === 0 && denied.length === 0) {
+    hostTccBanner.hidden = true;
+    return;
+  }
+
+  const lines = [];
+  if (perms.messageZh) {
+    lines.push(escapeHtml(perms.messageZh).replace(/\n/g, '<br />'));
+  } else {
+    if (missing.includes('screenCapture')) {
+      lines.push('缺少「屏幕录制」权限：请打开「系统设置 → 隐私与安全性 → 屏幕录制」，勾选对应程序后重新打开应用。');
+    }
+    if (missing.includes('postEvent')) {
+      lines.push('缺少「辅助功能」权限：请打开「系统设置 → 隐私与安全性 → 辅助功能」，勾选对应程序后重新打开应用。');
+    }
+    if (missing.includes('microphone')) {
+      lines.push('缺少「麦克风」权限：请打开「系统设置 → 隐私与安全性 → 麦克风」，勾选对应程序后重新打开应用。');
+    }
+  }
+  for (const item of denied) {
+    if (item?.path) {
+      lines.push(`<span class="mono">受限程序路径: ${escapeHtml(item.path)}</span>`);
+    }
+  }
+
+  const btns = [];
+  const urls = perms.settingsUrls || {};
+  if (missing.includes('screenCapture') && urls.screenCapture?.length) {
+    btns.push('<button type="button" class="btn btn-secondary btn-sm" data-open-tcc="screenCapture">打开屏幕录制设置</button>');
+  }
+  if (missing.includes('postEvent') && urls.postEvent?.length) {
+    btns.push('<button type="button" class="btn btn-secondary btn-sm" data-open-tcc="postEvent">打开辅助功能设置</button>');
+  }
+  if (missing.includes('microphone') && urls.microphone?.length) {
+    btns.push('<button type="button" class="btn btn-secondary btn-sm" data-open-tcc="microphone">打开麦克风设置</button>');
+  }
+  btns.push('<button type="button" class="btn btn-ghost btn-sm" id="btn-recheck-tcc">重新检测权限</button>');
+
+  hostTccBanner.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div><strong>macOS 权限提示</strong>：${lines.join('<br />')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">${btns.join('')}</div>
+    </div>
+  `;
+  hostTccBanner.hidden = false;
+
+  for (const btn of hostTccBanner.querySelectorAll('[data-open-tcc]')) {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.openTcc;
+      await api.openPrivacySettings?.(urls[key]);
+    });
+  }
+  hostTccBanner.querySelector('#btn-recheck-tcc')?.addEventListener('click', async () => {
+    const updated = await api.getPermissions?.({ request: true, autoOpen: true });
+    if (updated) {
+      currentHostState.permissions = updated;
+      renderDarwinPermissions(updated);
+    }
+  });
 }
 
 function renderLogs(logs) {
@@ -370,12 +471,13 @@ async function startClientConnect(extra = {}) {
       uri: uri || undefined,
       host: uri ? undefined : host,
       port: uri ? undefined : port,
+      udpPort: (!uri && discoveredMeta && discoveredMeta.ip === host) ? discoveredMeta.udpPort : undefined,
       pin: pin || undefined,
       saveName: saveName || undefined,
       transport: connTransportSel.value,
       nic: connNicSel.value,
       allowLoopback: connLoopbackChk.checked,
-      certSha256: extra.certSha256,
+      certSha256: extra.certSha256 || ((!uri && discoveredMeta && discoveredMeta.ip === host) ? discoveredMeta.certSha256 : undefined),
       deviceId: extra.deviceId,
     });
     await refreshDevices();
@@ -457,6 +559,7 @@ document.getElementById('btn-copy-uri').addEventListener('click', async () => {
 
 document.getElementById('btn-parse-uri').addEventListener('click', async () => {
   connErrEl.hidden = true;
+  discoveredMeta = null;
   try {
     const bundle = await api.parsePairingUri(connUriEl.value);
     const ep = bundle.endpoints?.[0];
@@ -471,6 +574,61 @@ document.getElementById('btn-parse-uri').addEventListener('click', async () => {
   } catch (err) {
     connErrEl.textContent = `解析配对链接失败: ${err.message}`;
     connErrEl.hidden = false;
+  }
+});
+
+btnMdnsDiscover?.addEventListener('click', async () => {
+  if (!mdnsHostsListEl || typeof api.discoverMdns !== 'function') return;
+  connErrEl.hidden = true;
+  btnMdnsDiscover.disabled = true;
+  btnMdnsDiscover.textContent = '正在扫描局域网...';
+  try {
+    const res = await api.discoverMdns({ allowLoopback: connLoopbackChk.checked });
+    const hosts = Array.isArray(res?.hosts) ? res.hosts : [];
+    if (hosts.length === 0) {
+      mdnsHostsListEl.innerHTML = '<div class="empty-desc">暂未扫描到局域网 CampusStream 主机，请确认对方已开启共享或直接输入 IP / 配对链接。</div>';
+      mdnsHostsListEl.hidden = false;
+      return;
+    }
+    mdnsHostsListEl.innerHTML = hosts
+      .map(
+        (h, idx) => `
+      <div class="device-row">
+        <div class="device-main">
+          <div class="device-name">${escapeHtml(h.hostName || h.hostId || h.ip)}</div>
+          <div class="device-sub mono">${escapeHtml(h.ip)}:${h.httpsPort || 48443} (UDP ${h.udpPort || 48444})${h.kind ? ` · ${escapeHtml(h.kind)}` : ''}</div>
+        </div>
+        <div class="device-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-mdns-idx="${idx}">填入连接</button>
+        </div>
+      </div>`
+      )
+      .join('');
+    mdnsHostsListEl.hidden = false;
+    for (const btn of mdnsHostsListEl.querySelectorAll('[data-mdns-idx]')) {
+      btn.addEventListener('click', () => {
+        const h = hosts[Number(btn.dataset.mdnsIdx)];
+        if (!h) return;
+        connUriEl.value = '';
+        connHostEl.value = h.ip || '';
+        connPortEl.value = String(h.httpsPort || 48443);
+        connNameEl.value = h.hostName || h.hostId || h.ip || '';
+        discoveredMeta = {
+          ip: h.ip,
+          udpPort: h.udpPort || 48444,
+          certSha256: h.certSha256 || undefined,
+        };
+        if (String(h.ip || '').startsWith('127.')) connLoopbackChk.checked = true;
+        connPinEl.focus();
+        showToast(`已填入主机 ${h.hostName || h.ip}，请输入 6 位 PIN`);
+      });
+    }
+  } catch (err) {
+    connErrEl.textContent = `mDNS 扫描失败: ${err.message || String(err)}`;
+    connErrEl.hidden = false;
+  } finally {
+    btnMdnsDiscover.disabled = false;
+    btnMdnsDiscover.textContent = '扫描局域网设备 (mDNS)';
   }
 });
 
@@ -505,5 +663,15 @@ function escapeHtml(s) {
   const [hostState, clientState] = await Promise.all([api.getHostState(), api.getClientState()]);
   renderHostState(hostState);
   renderClientState(clientState);
+  if (api.platform === 'darwin' && typeof api.getPermissions === 'function') {
+    api.getPermissions({ request: false })
+      .then((perms) => {
+        if (perms) {
+          currentHostState.permissions = perms;
+          renderDarwinPermissions(perms);
+        }
+      })
+      .catch(() => {});
+  }
   await refreshDevices();
 })();

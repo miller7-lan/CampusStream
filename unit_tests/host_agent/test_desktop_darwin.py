@@ -35,6 +35,7 @@ def test_unicode_and_physical_modifiers(quartz):
     inj.inject_key({"vk": 0x5B})
     inj.inject_key({"scancode": 0x1E, "down": True})
     inj.inject_key({"vk": 0x5B, "down": False})
+    quartz.CGEventSourceCreate.assert_called_with(quartz.kCGEventSourceStateHIDSystemState)
     assert quartz.CGEventSetFlags.call_args_list == [
         call((55, True), 8), call((0, True), 8), call((55, False), 0)]
     res = inj.inject_key({"textUtf8": "试🚀"})
@@ -74,11 +75,42 @@ def test_mouse_coordinates_drag_wheel_and_release(quartz):
         call(inj.source, quartz.kCGEventLeftMouseDown, (-1, -10), 0)]
     inj.inject_mouse({"mode": "rel", "dx": -9, "dy": 11, "wheelY": -120, "wheelX": 120})
     quartz.CGEventCreateMouseEvent.assert_called_with(inj.source, quartz.kCGEventLeftMouseDragged, (3, 26), 0)
-    quartz.CGEventCreateScrollWheelEvent2.assert_called_once_with(inj.source, quartz.kCGScrollEventUnitPixel,
-                                                                 2, -120, -120, 0)
+    quartz.CGEventCreateScrollWheelEvent2.assert_called_once_with(inj.source, quartz.kCGScrollEventUnitLine,
+                                                                 2, -1, -1, 0)
     assert inj.release_all_keys()["mouseButtonsReleased"] == 1
     quartz.CGEventCreateMouseEvent.assert_called_with(inj.source, quartz.kCGEventLeftMouseUp, (12, 15), 0)
     assert inj.release_all_keys()["totalReleased"] == 0
+
+
+def test_retina_relative_mouse_uses_quartz_points_and_tcc_helpers(quartz):
+    retina = Mock()
+    retina.deviceDescription.return_value = {"NSScreenNumber": 42}
+    retina.backingScaleFactor.return_value = 2.0
+    sys.modules["AppKit"].NSScreen.screens.return_value = [retina]
+    quartz.CGGetDisplaysWithPoint.return_value = (0, [42], 1)
+
+    inj = InputInjector()
+    inj.inject_mouse({"mode": "rel", "dx": -10, "dy": 20})
+    quartz.CGEventCreateMouseEvent.assert_called_with(
+        inj.source, quartz.kCGEventMouseMoved, (2, 35), 0
+    )
+    assert call((quartz.kCGEventMouseMoved, (2, 35), 0), quartz.kCGMouseEventDeltaX, -10) in quartz.CGEventSetIntegerValueField.call_args_list
+    assert call((quartz.kCGEventMouseMoved, (2, 35), 0), quartz.kCGMouseEventDeltaY, 20) in quartz.CGEventSetIntegerValueField.call_args_list
+
+    quartz.CGPreflightScreenCaptureAccess.return_value = False
+    quartz.CGPreflightPostEventAccess.return_value = True
+    tcc_darwin.request_missing_permissions()
+    quartz.CGRequestScreenCaptureAccess.assert_called_once_with()
+    quartz.CGRequestPostEventAccess.assert_not_called()
+
+    payload = tcc_darwin.build_tcc_status_payload(
+        {"screenCapture": False, "postEvent": True},
+        denied_binaries=[{"role": "videoCapture", "path": "/opt/bin/ffmpeg", "permission": "screenCapture"}],
+    )
+    assert payload["settingsUrls"]["screenCapture"]
+    assert payload["settingsUrls"]["postEvent"]
+    assert "/opt/bin/ffmpeg" in payload["messageZh"]
+    assert "屏幕录制" in payload["messageZh"]
 
 
 def test_watchdog_releases_chord_and_mouse(quartz):
@@ -124,6 +156,23 @@ def test_pasteboard_size_sequence_and_no_text(monkeypatch):
     with pytest.raises(clipboard.ClipboardError) as exc:
         clipboard.get_clipboard()
     assert exc.value.code == "ERR_CLIPBOARD_LOCKED"
+
+
+def test_pasteboard_restores_previous_text_on_write_failure(monkeypatch):
+    board = Mock()
+    board.changeCount.return_value = 9
+    board.stringForType_.return_value = "previous-text"
+    board.setString_forType_.side_effect = [False, True]
+    monkeypatch.setattr(clipboard, "_pasteboard", lambda: (board, "text"))
+
+    with pytest.raises(clipboard.ClipboardError) as exc:
+        clipboard.set_clipboard("new-text")
+    assert exc.value.code == "ERR_CLIPBOARD_WRITE"
+    assert board.clearContents.call_count == 2
+    assert board.setString_forType_.call_args_list == [
+        call("new-text", "text"),
+        call("previous-text", "text"),
+    ]
 
 
 def test_primary_display_lookup_and_virtual_rect(monkeypatch):

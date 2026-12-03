@@ -16,20 +16,38 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..');
 
-function resolvePythonLaunch(repoRoot, ipcMode, tcpPort = 0) {
+export function resolvePythonLaunch(repoRoot, ipcMode, tcpPort = 0, platform = process.platform) {
   const agentScript = path.join(repoRoot, 'host-agent', 'agent.py');
-  const venvPython = process.platform === 'darwin'
-    ? path.join(repoRoot, '.venv', 'bin', 'python')
-    : path.join(repoRoot, '.venv', 'Scripts', 'python.exe');
   const ipcArgs =
     ipcMode === 'tcp'
       ? [agentScript, '--ipc-mode', 'tcp', '--tcp-port', String(tcpPort)]
       : [agentScript, '--ipc-mode', 'stdio'];
 
-  if (fs.existsSync(venvPython)) {
-    return { command: venvPython, args: ipcArgs, usesUv: false };
+  const bundledCandidates = platform === 'win32'
+    ? [path.join(repoRoot, 'vendor', 'python', 'python.exe')]
+    : [
+        path.join(repoRoot, 'vendor', 'python', 'bin', 'python3'),
+        path.join(repoRoot, 'vendor', 'python', 'bin', 'python'),
+      ];
+  for (const candidate of bundledCandidates) {
+    if (fs.existsSync(candidate)) {
+      return { command: candidate, args: ipcArgs, usesUv: false, isBundled: true };
+    }
   }
-  return { command: 'uv', args: ['run', '--no-sync', 'python', ...ipcArgs], usesUv: true };
+
+  const venvCandidates = platform === 'win32'
+    ? [path.join(repoRoot, '.venv', 'Scripts', 'python.exe')]
+    : [
+        path.join(repoRoot, '.venv', 'bin', 'python3'),
+        path.join(repoRoot, '.venv', 'bin', 'python'),
+      ];
+  for (const candidate of venvCandidates) {
+    if (fs.existsSync(candidate)) {
+      return { command: candidate, args: ipcArgs, usesUv: false, isBundled: false };
+    }
+  }
+
+  return { command: 'uv', args: ['run', '--no-sync', 'python', ...ipcArgs], usesUv: true, isBundled: false };
 }
 
 function killProcessTreeWindows(pid) {
@@ -115,12 +133,21 @@ export class HostAgentBridge extends EventEmitter {
     this._started = true;
 
     const launch = this.commandOverride
-      ? { command: this.commandOverride, args: this.argsOverride || [] }
+      ? { command: this.commandOverride, args: this.argsOverride || [], usesUv: false, isBundled: false }
       : resolvePythonLaunch(this.repoRoot, this.ipcMode, this.tcpPort);
+
+    const childEnv = { ...this.env };
+    if (launch.isBundled) {
+      childEnv.CAMPUSSTREAM_BUNDLED_RUNTIME = '1';
+      childEnv.PYTHONNOUSERSITE = childEnv.PYTHONNOUSERSITE || '1';
+      childEnv.PYTHONDONTWRITEBYTECODE = childEnv.PYTHONDONTWRITEBYTECODE || '1';
+    } else if (process.platform === 'darwin' && !launch.usesUv) {
+      childEnv.PYTHONDONTWRITEBYTECODE = childEnv.PYTHONDONTWRITEBYTECODE || '1';
+    }
 
     this._proc = spawn(launch.command, launch.args, {
       cwd: this.repoRoot,
-      env: this.env,
+      env: childEnv,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -364,8 +391,8 @@ export class HostAgentBridge extends EventEmitter {
     return this.sendCommand('list_displays', { includeDetached: Boolean(includeDetached) });
   }
 
-  getPermissions() {
-    return this.sendCommand('get_permissions', {});
+  getPermissions(opts = {}) {
+    return this.sendCommand('get_permissions', { request: Boolean(opts?.request) });
   }
 
   async startStream(options = {}) {

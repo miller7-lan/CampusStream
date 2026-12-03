@@ -50,11 +50,35 @@ const MIME_TYPES = Object.freeze({
   '.crt': 'application/x-x509-ca-cert',
 });
 
-export function discoverLocalBrowser(preferred = 'auto') {
+export function discoverLocalBrowser(
+  preferred = 'auto',
+  { platform = process.platform, existsSync = fs.existsSync } = {}
+) {
   const pref = String(preferred || 'auto').trim();
   if (pref !== 'auto' && pref !== 'edge' && pref !== 'chrome') {
-    if (fs.existsSync(pref)) return pref;
+    if (existsSync(pref)) return pref;
     throw new Error(`Browser binary not found: ${pref}`);
+  }
+
+  if (platform === 'darwin') {
+    const homeDir = os.homedir();
+    const edgePaths = [
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      path.join(homeDir, 'Applications', 'Microsoft Edge.app', 'Contents', 'MacOS', 'Microsoft Edge'),
+    ];
+    const chromePaths = [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      path.join(homeDir, 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      path.join(homeDir, 'Applications', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+    ];
+    const candidates = pref === 'edge'
+      ? [...edgePaths, ...chromePaths]
+      : [...chromePaths, ...edgePaths];
+    for (const p of candidates) {
+      if (existsSync(p)) return p;
+    }
+    return null;
   }
 
   const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
@@ -77,9 +101,195 @@ export function discoverLocalBrowser(preferred = 'auto') {
     : [...edgePaths, ...chromePaths];
 
   for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
+    if (existsSync(p)) return p;
   }
   return null;
+}
+
+export function parseDnsSdBrowseOutput(raw = '') {
+  const instances = [];
+  const seen = new Set();
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    const m = /^\s*\S+\s+Add\s+\d+\s+\d+\s+\S+\s+_campusrdp\._udp\.?\s+(.+?)\s*$/.exec(line);
+    if (!m) continue;
+    const name = m[1].trim();
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      instances.push(name);
+    }
+  }
+  return instances;
+}
+
+export function parseDnsSdLookupOutput(raw = '') {
+  const text = String(raw || '');
+  const reachMatch = /can be reached at\s+([^\s:]+):(\d+)/i.exec(text);
+  if (!reachMatch) return null;
+  const targetHost = reachMatch[1];
+  const srvPort = Number(reachMatch[2]);
+  const txtMap = {};
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.includes('=') || /can be reached at/i.test(line) || /^\s*Lookup\s+/i.test(line)) continue;
+    const tokens = line.trim().match(/(?:[^\s\\]|\\.)+/g) || [];
+    for (const tok of tokens) {
+      const eq = tok.indexOf('=');
+      if (eq <= 0) continue;
+      const k = tok.slice(0, eq);
+      const v = tok
+        .slice(eq + 1)
+        .replace(/\\032/g, ' ')
+        .replace(/\\(.)/g, '$1');
+      txtMap[k] = v;
+    }
+  }
+  const httpsPort = Number(txtMap.httpsPort || srvPort || 48443);
+  const udpPort = Number(txtMap.udpPort || 48444);
+  const ifIndex = Number(txtMap.ifIndex || 0);
+  return {
+    targetHost,
+    hostId: txtMap.hostId || null,
+    hostName: txtMap.hostName || null,
+    httpsPort: Number.isInteger(httpsPort) && httpsPort >= 1 && httpsPort <= 65535 ? httpsPort : 48443,
+    udpPort: Number.isInteger(udpPort) && udpPort >= 1 && udpPort <= 65535 ? udpPort : 48444,
+    ifIndex: Number.isFinite(ifIndex) ? ifIndex : 0,
+    kind: txtMap.kind || null,
+    certSha256: txtMap.certSha256 || null,
+  };
+}
+
+export function parseDnsSdAddrOutput(raw = '') {
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    const m = /\bAdd\b[^\n]*?\s+(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(line);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function runDnsSdTimed(args, timeoutMs = 800) {
+  return new Promise((resolve) => {
+    let stdout = '';
+    let settled = false;
+    let proc;
+    try {
+      proc = spawn('/usr/bin/dns-sd', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      resolve('');
+      return;
+    }
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        proc.kill('SIGKILL');
+      } catch {
+        // ignore
+      }
+      resolve(stdout);
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    proc.stdout?.on('data', (chunk) => {
+      stdout += chunk.toString('utf8');
+      if (args[0] === '-L' && stdout.includes('can be reached at') && stdout.includes('httpsPort=')) {
+        setTimeout(finish, 40);
+      } else if (args[0] === '-G' && parseDnsSdAddrOutput(stdout)) {
+        finish();
+      }
+    });
+    proc.once('error', finish);
+    proc.once('exit', finish);
+  });
+}
+
+async function discoverDarwinMdns({ allowLoopback = false, allowCgnat = false, allowWan = false, timeoutMs = 1200 } = {}) {
+  const browseOut = await runDnsSdTimed(['-B', '_campusrdp._udp', 'local.'], Math.min(timeoutMs, 1000));
+  const instances = parseDnsSdBrowseOutput(browseOut);
+  if (instances.length === 0) return [];
+
+  const hosts = [];
+  for (const instance of instances.slice(0, 8)) {
+    const lookupOut = await runDnsSdTimed(['-L', instance, '_campusrdp._udp', 'local.'], 700);
+    const parsed = parseDnsSdLookupOutput(lookupOut);
+    if (!parsed || !parsed.targetHost) continue;
+    const addrOut = await runDnsSdTimed(['-G', 'v4', parsed.targetHost], 700);
+    const ip = parseDnsSdAddrOutput(addrOut);
+    if (!ip) continue;
+    const cls = classifyIpv4Address(ip, { allowLoopback, allowCgnat, allowWan });
+    if (!cls.allowed) continue;
+    hosts.push({
+      service: '_campusrdp._udp.local',
+      instanceName: `${instance}._campusrdp._udp.local`,
+      hostId: parsed.hostId || instance,
+      hostName: parsed.hostName || instance,
+      ip,
+      httpsPort: parsed.httpsPort,
+      udpPort: parsed.udpPort,
+      ifIndex: parsed.ifIndex,
+      kind: parsed.kind,
+      certSha256: parsed.certSha256,
+    });
+  }
+  return hosts;
+}
+
+export async function discoverMdnsHosts({
+  nics = null,
+  adapterProvider = undefined,
+  allowLoopback = false,
+  allowCgnat = false,
+  allowWan = false,
+  timeoutMs = 1200,
+  waitForFirst = false,
+} = {}) {
+  const activeNics = Array.isArray(nics)
+    ? nics
+    : classifyNics({ allowLoopback, allowCgnat, allowWan, adapterProvider }).valid;
+
+  const found = [];
+  const seen = new Set();
+  const addHost = (svc) => {
+    if (!svc || !svc.ip) return;
+    const key = `${svc.hostId || ''}|${svc.ip}:${svc.httpsPort || 48443}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    found.push(svc);
+  };
+
+  if (activeNics.length > 0) {
+    const mdns = createMdnsService({
+      nics: activeNics,
+      allowLoopback,
+      allowCgnat,
+      allowWan,
+    });
+    try {
+      await mdns.start();
+      if (mdns.getActiveNics().length > 0) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, timeoutMs);
+          mdns.on('discovered', (svc) => {
+            addHost(svc);
+            if (waitForFirst && found.length > 0) {
+              clearTimeout(timer);
+              resolve();
+            }
+          });
+          mdns.query();
+        });
+      }
+    } finally {
+      await mdns.stop().catch(() => {});
+    }
+  }
+
+  if (found.length === 0 && process.platform === 'darwin') {
+    const darwinFound = await discoverDarwinMdns({ allowLoopback, allowCgnat, allowWan, timeoutMs });
+    for (const svc of darwinFound) {
+      addHost(svc);
+    }
+  }
+
+  return found;
 }
 
 export function selectLocalNicForTarget(
@@ -116,7 +326,7 @@ export function selectLocalNicForTarget(
     const lb = validNics.find((n) => n.isLoopback || ipInCidr(n.ipv4, '127.0.0.0/8'));
     return lb || {
       ifIndex: 1,
-      name: 'Loopback Pseudo-Interface 1',
+      name: process.platform === 'darwin' ? 'lo0' : 'Loopback Pseudo-Interface 1',
       description: 'Software Loopback Interface 1',
       ipv4: '127.0.0.1',
       prefixLen: 8,
@@ -350,6 +560,7 @@ export function createWinClient(options = {}) {
   const keepAlive = Boolean(options.keepAlive);
   const browserPref = options.browser || 'auto';
   const mode = options.mode === 'throughput' ? 'throughput' : 'balanced';
+  const adapterProvider = typeof options.adapterProvider === 'function' ? options.adapterProvider : undefined;
 
   let nicSelector = options.nic ?? 'auto';
   let transportPref = options.transport ?? 'auto'; // 'auto' | 'udp' | 'wss'
@@ -414,6 +625,7 @@ export function createWinClient(options = {}) {
       allowLoopback,
       allowCgnat,
       allowWan,
+      adapterProvider,
       sortMode: mode === 'throughput' ? 'throughput' : 'balanced',
     });
   }
@@ -588,22 +800,15 @@ export function createWinClient(options = {}) {
       ];
     } else if (cfg.mdns) {
       const nicsSnap = getNicSnapshot();
-      const mdns = createMdnsService({
+      const found = await discoverMdnsHosts({
         nics: nicsSnap.valid,
         allowLoopback,
         allowCgnat,
         allowWan,
+        timeoutMs: 1500,
+        waitForFirst: true,
       });
-      await mdns.start();
-      const discovered = await new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(null), 1500);
-        mdns.once('discovered', (svc) => {
-          clearTimeout(timer);
-          resolve(svc);
-        });
-        mdns.query();
-      });
-      await mdns.stop();
+      const discovered = found[0] || null;
       if (!discovered || !discovered.ip) {
         const err = new Error('No CampusStream hosts discovered via mDNS');
         err.code = 'ERR_MDNS_NO_HOST';
@@ -621,6 +826,7 @@ export function createWinClient(options = {}) {
       ];
       hostId = discovered.hostId || null;
       hostName = discovered.hostName || null;
+      expectedCertSha256 = expectedCertSha256 || discovered.certSha256 || null;
     } else {
       const err = new Error('No connection target provided (--uri, --host, --rendezvous, or --mdns)');
       err.status = 400;
@@ -723,7 +929,7 @@ export function createWinClient(options = {}) {
           JSON.stringify({
             type: 'auth',
             pin,
-            clientType: 'win',
+            clientType: process.platform === 'darwin' ? 'mac' : 'win',
             clientName: os.hostname(),
             mediaTransport,
             mediaFecPercent: fecPercent,
@@ -1311,6 +1517,8 @@ export function createWinClient(options = {}) {
       mediaTransport: activeTransport || authOkPayload.mediaTransport || 'wss',
       localIfIndex: selectedLocalNic?.ifIndex ?? null,
       ipUnicastIf: IP_UNICAST_IF,
+      platform: process.platform,
+      ifPinMode: process.platform === 'darwin' ? 'IP_BOUND_IF=25' : 'IP_UNICAST_IF=31',
     };
   }
 
@@ -1322,7 +1530,9 @@ export function createWinClient(options = {}) {
       connecting,
       error: lastError,
       activeTransport,
+      platform: process.platform,
       ipUnicastIf: IP_UNICAST_IF,
+      ifPinMode: process.platform === 'darwin' ? 'IP_BOUND_IF=25' : 'IP_UNICAST_IF=31',
       host: currentHostInfo,
       activeDisplay: authOkPayload?.activeDisplay || null,
       activePreset: authOkPayload?.activePreset || null,
@@ -1626,18 +1836,13 @@ export function createWinClient(options = {}) {
 
         if (req.method === 'POST' && p === '/api/discover/mdns') {
           const nicSnap = getNicSnapshot();
-          const mdns = createMdnsService({
+          const found = await discoverMdnsHosts({
             nics: nicSnap.valid,
             allowLoopback,
             allowCgnat,
             allowWan,
+            timeoutMs: 1200,
           });
-          await mdns.start();
-          const found = [];
-          mdns.on('discovered', (svc) => found.push(svc));
-          mdns.query();
-          await new Promise((r) => setTimeout(r, 1200));
-          await mdns.stop();
           sendJson(res, 200, { ok: true, hosts: found });
           return;
         }
@@ -1997,7 +2202,8 @@ if (isMain) {
           })}\n`
         );
       } else {
-        console.log(`CampusStream Win Client listening at ${status.localUrl}`);
+        const label = process.platform === 'darwin' ? 'Mac' : 'Win';
+        console.log(`CampusStream ${label} Client listening at ${status.localUrl}`);
         console.log(
           `Transport: ${status.activeTransport || 'idle'} | NIC: ${status.selectedLocalNic?.name || 'auto'}`
         );

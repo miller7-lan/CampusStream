@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build:native": "node scripts/build-native.cjs",
+    "build:mac": "bash scripts/build-mac.sh",
     "test": "node --test \"unit_tests/**/*.test.js\"",
     "test:network": "node --test \"unit_tests/network/*.test.js\"",
     "test:network:py": "python -m unittest discover -s unit_tests/network -p \"test_*.py\" -v",

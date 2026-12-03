@@ -197,7 +197,14 @@ async function selectSupportedConfig(codec, sps, pps, vps) {
       desc = null;
     }
     if (desc) {
-      for (const codecStr of unique) {
+      const descCandidates = isHevc
+        ? Array.from(
+            new Set(
+              unique.flatMap((c) => (c.startsWith('hev1.') ? [c, c.replace(/^hev1\./, 'hvc1.')] : [c]))
+            )
+          )
+        : unique;
+      for (const codecStr of descCandidates) {
         for (const hw of ['prefer-hardware', 'no-preference']) {
           try {
             const res = await VideoDecoder.isConfigSupported({

@@ -10,32 +10,92 @@ const commandOptions = { encoding: 'utf8', timeout: 2000, env: { ...process.env,
 let cachedNative = null;
 const native = () => {
   if (cachedNative) return cachedNative;
-  try {
-    cachedNative = require('./native/darwin_net.node');
-    return cachedNative;
-  } catch (err) {
-    const wrapped = new Error(
-      `Failed to load darwin_net.node (run 'npm run build:native' on macOS): ${err.message}`
-    );
-    wrapped.code = 'ERR_NATIVE_ADDON_LOAD';
-    wrapped.cause = err;
-    throw wrapped;
+  const candidates = ['./native/darwin_net.node', '../vendor/mac-native/darwin_net.node'];
+  let lastErr = null;
+  for (const rel of candidates) {
+    try {
+      cachedNative = require(rel);
+      return cachedNative;
+    } catch (err) {
+      lastErr = err;
+    }
   }
+  const wrapped = new Error(
+    `Failed to load darwin_net.node (run 'npm run build:native' on macOS): ${lastErr?.message}`
+  );
+  wrapped.code = 'ERR_NATIVE_ADDON_LOAD';
+  wrapped.cause = lastErr;
+  throw wrapped;
 };
 
-export function darwinAdapters(interfaces, hardwarePorts, indexOf) {
+export function parseDarwinDefaultRoute(routeOutput = '') {
+  const text = String(routeOutput || '');
+  const interfaceName = /^\s*interface:\s*(\S+)/m.exec(text)?.[1] ?? '';
+  const rawGateway = /^\s*gateway:\s*(\S+)/m.exec(text)?.[1] ?? '';
+  const gateway = net.isIPv4(rawGateway) ? rawGateway : '';
+  return { interfaceName, gateway };
+}
+
+export function parseDarwinIfconfigSpeeds(ifconfigOutput = '') {
+  const speeds = new Map();
+  let current = null;
+  for (const line of String(ifconfigOutput || '').split(/\r?\n/)) {
+    const header = /^([a-zA-Z0-9._-]+):\s+flags=/.exec(line);
+    if (header) {
+      current = header[1];
+      continue;
+    }
+    if (!current) continue;
+    const media = /^\s*media:[^\n]*\(([^)]+)\)/.exec(line);
+    if (!media) continue;
+    const token = media[1];
+    const gbps = /(\d+(?:\.\d+)?)\s*Gbase/i.exec(token);
+    if (gbps) {
+      speeds.set(current, Math.round(Number(gbps[1]) * 1000));
+      continue;
+    }
+    const mbps = /(\d+)\s*base/i.exec(token);
+    if (mbps) {
+      speeds.set(current, Number(mbps[1]));
+    }
+  }
+  return speeds;
+}
+
+export function darwinAdapters(interfaces, hardwarePorts, indexOf, options = {}) {
   const ports = new Map();
   for (const match of hardwarePorts.matchAll(/^Hardware Port: (.+)\r?\nDevice: (\S+)/gm)) {
     ports.set(match[2], match[1].trim());
   }
+  const defaultRoute = typeof options.defaultRoute === 'string'
+    ? parseDarwinDefaultRoute(options.defaultRoute)
+    : (options.defaultRoute && typeof options.defaultRoute === 'object'
+      ? {
+          interfaceName: String(options.defaultRoute.interfaceName || ''),
+          gateway: net.isIPv4(String(options.defaultRoute.gateway || '')) ? String(options.defaultRoute.gateway) : '',
+        }
+      : { interfaceName: '', gateway: '' });
+  const speeds = options.speeds instanceof Map
+    ? options.speeds
+    : parseDarwinIfconfigSpeeds(options.ifconfigOut || '');
+
   return Object.entries(interfaces).map(([name, addresses]) => {
     const ifIndex = indexOf(name);
     const description = ports.get(name) ?? name;
+    const isDefault = Boolean(defaultRoute.interfaceName && defaultRoute.interfaceName === name);
+    const gateway = isDefault ? defaultRoute.gateway : '';
+    const metric = defaultRoute.interfaceName ? (isDefault ? 0 : 250) : 0;
+    const linkSpeedMbps = name === 'lo0' ? 10000 : (speeds.get(name) ?? 0);
     return {
       ifIndex, name, description,
       operStatus: ifIndex ? 1 : 0,
       hardwareInterface: /^en\d+$/.test(name) && ports.has(name),
       ifType: name === 'lo0' ? 24 : (/Wi-Fi|AirPort|802\.11/i.test(description) ? 71 : 6),
+      gateway,
+      gateways: gateway ? [gateway] : [],
+      metric,
+      ipv4Metric: metric,
+      linkSpeedMbps,
       unicastAddresses: (addresses || []).filter((a) => a.family === 'IPv4' && a.cidr)
         .map((a) => ({ ip: a.address, prefixLen: Number(a.cidr.split('/')[1]) })),
     };
@@ -44,7 +104,22 @@ export function darwinAdapters(interfaces, hardwarePorts, indexOf) {
 
 export function enumerateDarwinAdapters() {
   const ports = execFileSync('/usr/sbin/networksetup', ['-listallhardwareports'], commandOptions);
-  return darwinAdapters(os.networkInterfaces(), ports, native().interfaceIndex);
+  let defaultRoute = '';
+  try {
+    defaultRoute = execFileSync('/sbin/route', ['-n', 'get', 'default'], commandOptions);
+  } catch {
+    defaultRoute = '';
+  }
+  let ifconfigOut = '';
+  try {
+    ifconfigOut = execFileSync('/sbin/ifconfig', ['-a'], commandOptions);
+  } catch {
+    ifconfigOut = '';
+  }
+  return darwinAdapters(os.networkInterfaces(), ports, native().interfaceIndex, {
+    defaultRoute,
+    ifconfigOut,
+  });
 }
 
 export function darwinRoute(ip, ifIndex) {

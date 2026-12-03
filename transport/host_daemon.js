@@ -338,6 +338,7 @@ export function createHostDaemon(options = {}) {
 
   let displays = [];
   let presets = [];
+  let tccPermissions = null;
   let activeDisplayId = options.displayId || null;
   let activePreset = {
     id: defaultPresetId,
@@ -539,6 +540,7 @@ export function createHostDaemon(options = {}) {
         fecPercent: activePreset?.fecPercent ?? udpServer?.defaultFecPercent ?? 15,
         displays,
         presets,
+        permissions: tccPermissions,
       },
       network: {
         validNics,
@@ -1262,6 +1264,12 @@ export function createHostDaemon(options = {}) {
     });
 
     agentBridge.on('status', (ev) => {
+      if (ev?.statusType === 'TCC_PERMISSIONS') {
+        tccPermissions = ev.detail || null;
+      }
+      if (typeof options.onAgentStatus === 'function') {
+        options.onAgentStatus(ev);
+      }
       wssHub?.broadcastJson({ type: 'status', ...ev });
     });
 
@@ -1333,6 +1341,14 @@ export function createHostDaemon(options = {}) {
     });
 
     await agentBridge.start();
+    if (process.platform === 'darwin') {
+      tccPermissions = await agentBridge
+        .getPermissions({ request: Boolean(options.requestPermissions) })
+        .catch(() => null);
+      if (tccPermissions && typeof options.onAgentStatus === 'function') {
+        options.onAgentStatus({ statusType: 'TCC_PERMISSIONS', detail: tccPermissions });
+      }
+    }
     const dispRes = await agentBridge.listDisplays(false);
     displays = dispRes?.displays || [];
     presets = dispRes?.presets || [];
@@ -1457,7 +1473,20 @@ export function createHostDaemon(options = {}) {
       uri: pairingUri,
       validNics,
       rejectedNics,
+      permissions: tccPermissions,
     };
+  }
+
+  async function getPermissions(opts = {}) {
+    if (!agentBridge || !agentBridge.isRunning) {
+      return tccPermissions;
+    }
+    const perms = await agentBridge.getPermissions(opts);
+    tccPermissions = perms || null;
+    if (perms && typeof options.onAgentStatus === 'function') {
+      options.onAgentStatus({ statusType: 'TCC_PERMISSIONS', detail: perms });
+    }
+    return perms;
   }
 
   async function stop() {
@@ -1521,6 +1550,7 @@ export function createHostDaemon(options = {}) {
     start,
     stop,
     ensureStreaming,
+    getPermissions,
     getConnectionInfo,
     getStatus: buildStatusPayload,
     getTelemetry: buildTelemetryPayload,
